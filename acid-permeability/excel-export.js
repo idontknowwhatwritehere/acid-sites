@@ -12,7 +12,7 @@ function excelName(text){
   return name;
 }
 const sheetHeaders=values=>values.map(excelHeader);
-function excelAcidSheet(carrier,acid,indices,modes,cal){
+function excelAcidSheet(carrier,acid,indices,modes,cal,includeExcluded){
   const name=excelName(acid),ionic=Boolean(cal.lambdas);
   const standardX=ionic?'D':'C',standardY=ionic?'E':'D';
   const firstStandard=8,lastStandard=Math.max(firstStandard,firstStandard+cal.rows.length-1);
@@ -26,7 +26,7 @@ function excelAcidSheet(carrier,acid,indices,modes,cal){
       'Пересечение b',cal.line?excelFormula('INTERCEPT('+yRange+','+xRange+')',cal.line.b):null],
     ['K₁, мкмоль/л',cal.k?.[0],'K₂, мкмоль/л',cal.k?.[1],'K₃, мкмоль/л',cal.k?.[2],
       'K воды в расчёте',cal.water?WATER.kw:0],
-    ['Пустые интервалы пропущены при выгрузке. Для нового набора точек повторите выгрузку с сайта.'],
+    ['Скрытые интервалы '+(includeExcluded?'включены в расчёт.':'исключены из расчёта. Исходные замеры сохранены.')],
     [excelHeader('Калибровочные стандарты')],
     sheetHeaders(['C, моль/л','κ, мкСм/см','[H⁺], мкмоль/л',...(ionic?['κ модели']:[]),'κ − κ₀, мкСм/см'])
   ];
@@ -49,7 +49,7 @@ function excelAcidSheet(carrier,acid,indices,modes,cal){
     const anchorRow=rows.length,average=mode!=='direct',series=[];
     rows.push([excelHeader(gradientModes[mode].label)]);
     for(const index of indices){
-      const run=permeability(cal,mode,carrier,index,acid,{includeExcluded:true});
+      const run=permeability(cal,mode,carrier,index,acid,{includeExcluded});
       rows.push([excelHeader('Серия '+(index+1))],
         ['Vд, мл',run.vd,'Vп, мл',run.vr,'Cд₀, ммоль/л',millimolar(run.cd),'Cп₀, ммоль/л',millimolar(run.cr),
           'A, см²',run.area],
@@ -90,10 +90,13 @@ function excelAcidSheet(carrier,acid,indices,modes,cal){
         values.push(interval?.p);
         if(Number.isFinite(row.t)&&row.t>=0)previous=n;
       }
-      if(values.some(Number.isFinite)){
-        const last=rows.length;
+      const {count,mean,sd}=run.summary;
+      if(count){
+        const last=rows.length,pRange='J'+first+':J'+last;
         series.push({name:'Серия '+(index+1),x:xlsxRef(name,average?'L':'A',first,last,times),
           y:xlsxRef(name,'J',first,last,values),line:true,dash:true});
+        rows.push(['Средняя P, см/с',excelFormula('AVERAGE('+pRange+')',mean,2),
+          'SD, см/с',count>1?excelFormula('STDEV('+pRange+')',sd,2):'—']);
       }
       if(!ordered.length)rows.push(['Нет замеров.']);
       rows.push([]);
@@ -110,7 +113,7 @@ function buildPermeabilityExcel(selection){
   excelNames.clear();
   const carrier=selection.carriers[0];
   const sheets=selection.acids.map(acid=>excelAcidSheet(carrier,acid,seriesIndices(carrier,acid),
-    selection.modes,calibration(acid)));
+    selection.modes,calibration(acid),selection.includeExcluded??false));
   return {sheets};
 }
 function excelPicker(id,choices,selected){
@@ -148,6 +151,7 @@ function initExcelExport(){
     excelPicker('excel-modes',Object.entries(gradientModes).map(([key,value])=>[key,value.label]),[selectedGradientMode]);
     excelPicker('excel-carriers',carriers.map(value=>[value,value]),[carrier]);
     excelPicker('excel-acids',acids.map(value=>[value,value]),[acid]);
+    el('excel-include-excluded').checked=false;
     updateDownload();
     dialog.showModal();
   };
@@ -159,6 +163,7 @@ function initExcelExport(){
       status.textContent='Выберите хотя бы один режим, переносчик и кислоту.';
       return;
     }
+    selection.includeExcluded=el('excel-include-excluded').checked;
     submit.disabled=true;
     status.textContent='Подготавливаю книги Excel…';
     try{

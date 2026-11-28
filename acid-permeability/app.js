@@ -2,7 +2,7 @@ const originalCarrier='i‑BuBn';
 const carriers=['Hex','Bu','i‑Bu'].flatMap(prefix=>['Me','Et','Bn'].map(suffix=>prefix+suffix));
 const origin='https://acid-calibration.nocanbewant.chatgpt.site';
 const key='hexbn-experiment-v1';
-const base={vd:80,vr:30,cd:0.01,cr:0,area:10.57309,extrapolate:true};
+const base={vd:80,vr:30,cd:0.01,cr:0,area:10.57309};
 const fields=[['vd','Объём донора, мл'],['vr','Объём приёмника, мл'],['cd','C донора при t = 0, М'],['cr','C приёмника при t = 0, М'],['area','Площадь мембраны, см²']];
 const el=id=>document.getElementById(id);
 const fmt=(x,d=5)=>Number.isFinite(x)?new Intl.NumberFormat('ru',{maximumSignificantDigits:d}).format(x):'—';
@@ -42,16 +42,6 @@ function seriesIndices(name=carrier,acidName=acid){
   return runs(name,acidName).flatMap((run,index)=>!deleted.has(index)&&(run!==emptyRun||Array.isArray(edits?.[index]))?[index]:[]);
 }
 function nextSeries(){return Math.max(-1,...seriesIndices(),...deletedSeries())+1;}
-function removeSeries(index){
-  if(!seriesIndices().includes(index)||!confirm('Удалить серию '+(index+1)+' для '+carrier+'?'))return;
-  const data=carrierData(carrier);
-  const removed=(data.deleted??=Object.create(null));
-  removed[acid]=[...deletedSeries(),index];
-  for(const collection of [data.edits,data.excluded,data.seriesParams]){
-    if(collection?.[acid])delete collection[acid][index];
-  }
-  save();mount();
-}
 function params(name=carrier,index=series,acidName=acid){
   const data=carrierData(name);
   return {...base,...data.params?.[acidName],...data.seriesParams?.[acidName]?.[index]};
@@ -80,21 +70,33 @@ function selectOptions(select,options,value){
   select.replaceChildren(...options.map(([key,text])=>new Option(text,key)));
   select.value=value;
 }
+function mountHeaderOptions(id,options,pick){
+  const host=el(id);
+  if(host.children.length===options.length&&options.every(([key],i)=>host.children[i].dataset.key===String(key)))return;
+  host.replaceChildren(...options.map(([key,label])=>{
+    const button=node('button',label);
+    button.className='action header-option';button.type='button';button.dataset.key=key;
+    button.onclick=()=>{
+      if(button.getAttribute('aria-pressed')==='true')return;
+      pick(key);selected=null;save();mount();
+    };
+    return button;
+  }));
+}
 function mount(){
   acids=[...new Set([...Object.keys(experiments),...Object.keys(records())])].sort((a,b)=>a.localeCompare(b,'ru'));
   if(!acids.includes(acid))acid=acids[0];
   comparisonSelection=null;
   const indices=seriesIndices();
   if(!indices.includes(series))series=indices[0]??nextSeries();
-  selectOptions(el('acid'),acids.map(n=>[n,n]),acid);
-  selectOptions(el('series'),(indices.length?indices:[series]).map(i=>[i,'Серия '+(i+1)]),series);
+  mountHeaderOptions('carrier-tabs',carriers.map(name=>[name,name]),name=>{carrier=name;series=0;});
+  mountHeaderOptions('acid-tabs',acids.map(name=>[name,name]),name=>{acid=name;series=0;});
+  mountHeaderOptions('series-tabs',(indices.length?indices:[series]).map(index=>[index,'Серия '+(index+1)]),index=>{series=index;});
   const cal=view==='calibration',compare=view==='comparison';
   el('compare-view').setAttribute('aria-pressed',String(compare));
   el('experiment-content').hidden=compare;
   el('comparison').hidden=!compare;
   el('add-series').hidden=cal;
-  el('series-control').hidden=cal||compare;
-  el('delete-series').hidden=cal||compare||!indices.length;
   const mode=selectedGradientMode;
   for(const button of el('gradient-modes').children)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
   el('gradient-description').textContent=gradientModes[mode].description;
@@ -106,8 +108,6 @@ function mount(){
   const edited=Array.isArray(carrierData(carrier).edits?.[acid]?.[series]);
   el('provenance').textContent=cal?'i‑BuBn':edited?'Изменено в браузере':ref.start?'Кислоты1.xlsx · A'+ref.start+':B'+ref.end:'Нет исходных измерений';
   el('sheet-title').textContent=cal?'Калибровочные стандарты':'Измерения '+carrier;
-  el('extrapolate').checked=params().extrapolate;
-  el('show-excluded').checked=state.showExcluded===true;
   el('parameters').replaceChildren(...fields.map(([id,label])=>{
     const field=node('label',label), input=node('input');
     input.value=val(params()[id]);input.inputMode='decimal';input.id='param-'+id;
@@ -116,6 +116,13 @@ function mount(){
   }));
   buildTable();
   refresh();
+  for(const nav of document.querySelectorAll('.header-options')){
+    const active=nav.querySelector('[aria-pressed=true]');
+    if(!active)continue;
+    const viewport=nav.getBoundingClientRect(),button=active.getBoundingClientRect();
+    if(button.right>viewport.right)nav.scrollLeft+=button.right-viewport.right+2;
+    else if(button.left<viewport.left)nav.scrollLeft+=button.left-viewport.left-2;
+  }
 }
 function setSeriesParam(id,value){
   const all=(carrierData(carrier).seriesParams??=Object.create(null));
@@ -154,7 +161,7 @@ function permeability(cal,mode=selectedGradientMode,name=carrier,index=series,ac
     const donor=valid&&receiver!==null?cd-vr/vd*(receiver-cr):null;
     const delta=donor!==null?donor-receiver:null;
     const included=!excluded.has(i);
-    const eligible=valid&&t!==null&&t>=0&&Number.isFinite(delta)&&delta>0&&(!outside||p.extrapolate);
+    const eligible=valid&&t!==null&&t>=0&&Number.isFinite(delta)&&delta>0;
     const transferred=valid&&receiver!==null?vr/1000*(receiver-cr):null;
     return {i,t,raw,outside,back,receiver,donor,delta,eligible,included,transferred};
   });
@@ -258,7 +265,7 @@ function paintDetail(){
 function refresh(){
   const isCal=view==='calibration',cal=calibration(),run=permeability(cal);
   current={cal,run};
-  const comparison=paintCarrierTabs(cal);
+  const comparison=paintHeaderTabs(cal);
   current.comparison=comparison;
   el('sync-status').textContent=state.sync?'Калибровки получены '+new Date(state.sync.at).toLocaleString('ru-RU')+'.':'Исходные калибровки i‑BuBn. Чтобы учесть правки из своего браузера, подтяни калибровки.';
   if(view==='comparison'){showComparison(comparison);return;}
@@ -268,8 +275,9 @@ function refresh(){
   rowPicker.disabled=!run.rows.length;
   selectOptions(rowPicker,isCal?[]:run.rows.map(({i,t})=>[i,'№ '+(i+1)+(t===null?'':' · '+fmt(t)+' мин')]),selected);
   const {count,mean,sd,cv}=run.summary;
-  el('result').hidden=!isCal;
-  el('result').textContent=isCal?'R² '+fmt(cal.line?.r2):'';
+  const metric=el('result');
+  metric.textContent=isCal?'R² '+fmt(cal.line?.r2,6):'CV '+(Number.isFinite(cv)?fmt(cv)+'%':'—');
+  metric.title=isCal?'R² калибровочной прямой':'Внутрисерийный коэффициент вариации';
   const seriesStats=isCal?[
     ['Точек',cal.points.length],['Наклон a',fmt(cal.line?.a)],['Свободный член b',fmt(cal.line?.b)],['Фон κ₀',fmt(cal.blank)]
   ]:[
@@ -318,6 +326,8 @@ for(const [mode,{label}] of Object.entries(gradientModes)){
   button.dataset.mode=mode;
   button.onclick=()=>{
     if(mode===selectedGradientMode)return;
+    el('mode-settings').open=false;
+    el('mode-settings-button').focus();
     selectedGradientMode=mode;
     pinnedFormula=null;
     mount();
@@ -325,17 +335,17 @@ for(const [mode,{label}] of Object.entries(gradientModes)){
   el('gradient-modes').append(button);
 }
 el('formula-row').onchange=e=>choose(Number(e.target.value));
-el('acid').onchange=e=>{acid=e.target.value;series=0;selected=null;save();mount();};
-el('series').onchange=e=>{series=Number(e.target.value);selected=null;save();mount();};
-for(const name of carriers){
-  const button=node('button',name);
-  button.className='action carrier-tab';
-  button.type='button';
-  button.onclick=()=>{if(name===carrier)return;carrier=name;series=0;selected=null;save();mount();};
-  el('carrier-tabs').append(button);
-}
+const modeSettings=el('mode-settings');
+document.addEventListener('click',event=>{
+  if(modeSettings.open&&!modeSettings.contains(event.target))modeSettings.open=false;
+});
+modeSettings.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&modeSettings.open){
+    modeSettings.open=false;
+    el('mode-settings-button').focus();
+  }
+});
 el('compare-view').onclick=()=>{view='comparison';selected=null;save();mount();};
-el('delete-series').onclick=()=>removeSeries(series);
 el('add-series').onclick=()=>{
   series=nextSeries();
   storeRows([['','']]);
@@ -344,8 +354,6 @@ el('add-series').onclick=()=>{
 };
 el('permeability-view').onclick=()=>{view='permeability';selected=null;save();mount();};
 el('calibration-view').onclick=()=>{view='calibration';selected=null;save();mount();};
-el('show-excluded').onchange=e=>{state.showExcluded=e.target.checked;save();refresh();};
-el('extrapolate').onchange=e=>setSeriesParam('extrapolate',e.target.checked);
 el('add').onclick=()=>{const rows=editRows();rows.push(['','']);selected=rows.length-1;save();mount();el('sheet').tBodies[0].rows[selected].querySelector('input').focus();};
 el('paste').onclick=()=>{el('paste-form').reset();el('paste-error').textContent='';el('paste-dialog').showModal();};
 el('paste-cancel').onclick=()=>el('paste-dialog').close();

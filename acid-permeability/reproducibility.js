@@ -20,11 +20,14 @@ function convergenceRating(cv,limits){
   const grade=[limits.excellent,limits.good,limits.acceptable,limits.low].findIndex(limit=>cv<=limit);
   return convergenceLabels[grade<0?4:grade];
 }
-function excludedFromRepro(){return carrierData(carrier).reproExcluded?.[acid]??[];}
+function excludedFromRepro(name=carrier,acidName=acid){return carrierData(name).reproExcluded?.[acidName]??[];}
+function selectedReproGroups(groups,excluded){
+  return groups.filter(({index,run})=>!excluded.has(index)&&run.summary.count>0);
+}
 function showReproducibility(groups){
   const limits=defaultReproLimits;
   const excluded=new Set(excludedFromRepro());
-  const selectedGroups=groups.filter(({index,run})=>!excluded.has(index)&&run.summary.count>0);
+  const selectedGroups=selectedReproGroups(groups,excluded);
   const stats=reproducibilityStats(selectedGroups.map(({run})=>run.summary.mean));
   const picker=el('repro-series');
   picker.replaceChildren(...groups.map(({index,run})=>{
@@ -41,7 +44,7 @@ function showReproducibility(groups){
       else excluded.add(index);
       const settings=(carrierData(carrier).reproExcluded??=Object.create(null));
       Object.defineProperty(settings,acid,{value:[...excluded],enumerable:true,writable:true,configurable:true});
-      save();showReproducibility(groups);
+      save();refresh();
       if(focused)picker.querySelector('[data-index="'+index+'"]')?.focus({preventScroll:true});
     };
     return label;
@@ -49,11 +52,15 @@ function showReproducibility(groups){
   if(!groups.length)picker.append(node('span','Нет серий для выбранной кислоты.'));
   const meanSd=stats.sd===null?formulaValue(stats.mean,'см/с'):
     formulaValue(stats.mean)+' ± '+formulaValue(stats.sd,'см/с');
+  const cv=fmt(stats.cv),convergence=convergenceRating(stats.cv,limits);
+  el('comparison-summary-value').textContent=meanSd;
+  el('comparison-summary-cv').textContent=cv;
+  el('comparison-summary-convergence').textContent=convergence;
   const ci=stats.ci?formulaValue(stats.ci[0])+' … '+formulaValue(stats.ci[1],'см/с'):'—';
   el('repro-stats').replaceChildren(...[
-    ['Серий в расчёте',stats.count],['Итоговая P ± SD',meanSd],['Межсерийный CV, %',fmt(stats.cv)],
-    ['95% ДИ',ci],['Сходимость',convergenceRating(stats.cv,limits)]
-  ].map(([label,value])=>{const box=node('div');box.append(node('dt',label),node('dd',value));return box;}));
+    ['Серий в расчёте',stats.count],['Итоговая P ± SD',meanSd],['Межсерийный CV, %',cv],
+    ['95% ДИ',ci],['Сходимость',convergence,Number.isFinite(stats.cv)?(stats.cv<=limits.acceptable?'green':stats.cv<=limits.low?'amber':'red'):null]
+  ].map(([label,value,color])=>{const box=node('div');if(color)box.dataset.convergence=color;box.append(node('dt',label),node('dd',value));return box;}));
   drawReproPlot(selectedGroups,stats);
   drawReproDeviations(selectedGroups,stats.mean);
   const extrapolated=selectedGroups.filter(({run})=>[...run.intervals.values()].some(p=>p.outside));

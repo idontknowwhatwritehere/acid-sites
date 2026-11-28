@@ -16,25 +16,54 @@ function seriesQuality(run){
   if(summary.count<3)return {color:1,message:'Мало интервалов для предварительной оценки.'};
   return {color:3,message:'По показанным признакам явных предупреждений нет.'};
 }
-function paintCarrierTabs(cal){
-  const comparison=[];
-  [...el('carrier-tabs').children].forEach((button,i)=>{
-    const name=carriers[i];
-    const qualities=seriesIndices(name).map(index=>{
-      const run=permeability(cal,selectedGradientMode,name,index);
-      if(name===carrier)comparison.push({index,run});
-      return seriesQuality(run).color;
-    });
-    const quality=qualities.includes(2)?2:qualities.includes(1)?1:qualities.includes(3)?3:0;
-    const [background,border]=qualityColors[quality];
-    const status=['Нет пригодных интервалов','Мало интервалов','Есть серии для проверки','Нет явных предупреждений'][quality];
-    button.style.setProperty('--tab-color',background);
-    button.style.setProperty('--tab-border',border);
-    button.setAttribute('aria-pressed',String(name===carrier));
-    button.title=status+' · '+acid;
-    button.setAttribute('aria-description',status+' · '+acid);
-  });
-  return comparison;
+function paintHeaderOption(button,active,qualities,description){
+  const quality=qualities.includes(2)?2:qualities.includes(1)?1:qualities.includes(3)?3:0;
+  const [background,border]=qualityColors[quality];
+  const status=description??['Нет пригодных интервалов','Мало интервалов','Есть данные для проверки','Нет явных предупреждений'][quality];
+  button.style.setProperty('--tab-color',background);
+  button.style.setProperty('--tab-border',border);
+  button.setAttribute('aria-pressed',String(active));
+  button.title=status;
+  button.setAttribute('aria-description',status);
+}
+function headerRuns(name,acidName,cal){
+  return seriesIndices(name,acidName).map(index=>({
+    index,run:permeability(cal,selectedGradientMode,name,index,acidName)
+  }));
+}
+function seriesCVColor({count,cv}){
+  if(!count)return 0;
+  if(!Number.isFinite(cv))return 1;
+  return cv<=15?3:cv<=20?1:2;
+}
+function paintHeaderTabs(cal){
+  const current=headerRuns(carrier,acid,cal);
+  const colors=groups=>groups.map(({run})=>seriesQuality(run).color);
+  for(const button of el('carrier-tabs').children){
+    const name=button.dataset.key;
+    paintHeaderOption(button,name===carrier,colors(name===carrier?current:headerRuns(name,acid,cal)));
+  }
+  for(const button of el('acid-tabs').children){
+    const name=button.dataset.key;
+    const groups=name===acid?current:headerRuns(carrier,name,calibration(name));
+    const selected=selectedReproGroups(groups,new Set(excludedFromRepro(carrier,name)));
+    const stats=reproducibilityStats(selected.map(({run})=>run.summary.mean));
+    const status=Number.isFinite(stats.cv)?'Межсерийный CV '+fmt(stats.cv)+'%':
+      stats.count===0?'Нет выбранных серий с данными':'Межсерийный CV недоступен';
+    paintHeaderOption(button,name===acid,[seriesCVColor(stats)],status);
+  }
+  const seriesColors=new Map(current.map(({index,run})=>{
+    const {count,cv}=run.summary;
+    const color=seriesCVColor({count,cv});
+    return [index,{color,cv}];
+  }));
+  for(const button of el('series-tabs').children){
+    const index=Number(button.dataset.key);
+    const entry=seriesColors.get(index);
+    const label=Number.isFinite(entry?.cv)?'Внутрисерийный CV '+fmt(entry.cv)+'%':'Внутрисерийный CV недоступен';
+    paintHeaderOption(button,index===series,[entry?.color??0],label);
+  }
+  return current;
 }
 let comparisonSelection=null;
 function showComparison(groups){
@@ -43,8 +72,14 @@ function showComparison(groups){
   plot.replaceChildren();
   const mode=gradientModes[selectedGradientMode];
   el('comparison-mode').textContent=mode.label;
+  el('comparison-cv').replaceChildren(...groups.filter(({run})=>run.intervals.size).map(({index,run})=>{
+    const cv=run.summary.cv;
+    const badge=node('span','Серия '+(index+1)+' · CV '+(Number.isFinite(cv)?fmt(cv)+'%':'—'));
+    badge.className='metric';badge.title='Внутрисерийный коэффициент вариации';
+    return badge;
+  }));
   const lines=groups.filter(({run})=>run.intervals.size).map(({index,run})=>{
-    const series={label:'Серия '+(index+1),color:seriesColor(index),
+    const series={label:'Серия '+(index+1)+' · R² '+fmt(intervalTrendR2(run),6),color:seriesColor(index),
       dash:(4+2*(index%6))+' '+(3+2*Math.floor(index/6))};
     const points=Array.from(run.intervals.values(),p=>({...p,y:p.p,series,comparisonIndex:index}));
     return {series,points};
@@ -65,11 +100,8 @@ function comparisonTable(index,run){
   const section=node('section');section.className='comparison-series';section.dataset.index=index;
   section.style.setProperty('--series-color',seriesColor(index));
   const head=node('div');head.className='card-head formula-card-header';
-  const remove=node('button','Удалить');remove.className='action';remove.type='button';
-  remove.setAttribute('aria-label','Удалить серию '+(index+1));
-  remove.onclick=()=>removeSeries(index);
   const title=node('h3','Серия '+(index+1));title.className='series-label';
-  head.append(title,remove);
+  head.append(title);
   const scroller=node('div');scroller.className='scroller';
   const table=node('table');table.className='comparison-series-table';
   table.setAttribute('aria-label','Замеры серии '+(index+1));
@@ -120,7 +152,7 @@ function showComparisonPoint(groups){
     point.setAttribute('aria-pressed',String(Boolean(interval)&&Number(point.dataset.comparisonIndex)===index&&Number(point.dataset.row)===row));
   }
   for(const tr of el('comparison-tables').querySelectorAll('[data-row]')){
-    tr.dataset.selected=String(Number(tr.closest('[data-index]').dataset.index)===index&&Number(tr.dataset.row)===row);
+    tr.dataset.selected=String(Boolean(interval)&&Number(tr.closest('[data-index]').dataset.index)===index&&Number(tr.dataset.row)===row);
   }
   el('comparison-point').textContent=interval?
     'Серия '+(index+1)+' · '+interval.span+' · Pᵢ '+formulaValue(interval.p,'см/с'):

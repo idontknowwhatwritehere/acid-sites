@@ -17,13 +17,16 @@ const concentrationSeries=[
 function plotNumber(value){
   return Number.isFinite(value)&&value!==0&&(Math.abs(value)<0.001||Math.abs(value)>=10000)?sci(value):fmt(value,4);
 }
+function intervalTrendR2(run){
+  return fit(Array.from(run.intervals.values(),({x,p})=>({x,y:p})))?.r2??null;
+}
 function permeabilityTimeLabel(mode){
   return mode==='direct'?'Время конечного замера, мин':'Середина интервала, мин';
 }
 function hexPlotData(run,id){
   const time='Время, мин';
-  const samples=key=>run.rows.filter(r=>(r.included||state.showExcluded===true)&&r.t>=0&&Number.isFinite(r.t)&&Number.isFinite(r[key])&&r.raw>=0)
-    .map(r=>({i:r.i,x:r.t,y:r[key],outside:key!=='raw'&&r.outside,excluded:!r.included}));
+  const samples=key=>run.rows.filter(r=>r.included&&r.t>=0&&Number.isFinite(r.t)&&Number.isFinite(r[key])&&r.raw>=0)
+    .map(r=>({i:r.i,x:r.t,y:r[key],outside:key!=='raw'&&r.outside}));
   if(id==='convergence')return {xlabel:time,series:concentrationSeries,
     points:concentrationSeries.flatMap(series=>samples(series.key).map(p=>({...p,y:millimolar(p.y),series})))};
   const basic={conductivity:'raw',receiver:'receiver',donor:'donor',moles:'transferred'};
@@ -51,7 +54,7 @@ function showHexPlot(cal,run,isCal){
     const [,title,ylabel,note]=hexPlots.find(([value])=>value===id);
     const article=node('article');article.className=card?'card hex-plot-panel':'hex-plot-panel';
     const graph=node('div');graph.className='plot-wrap';
-    const context=id==='intervalP'?gradientModes[run.mode].description:'';
+    const context=id==='intervalP'?gradientModes[run.mode].description+' R² линейного тренда: '+fmt(intervalTrendR2(run),6)+'.':'';
     const description=node('p',context+note);description.className='hex-foot';
     article.append(node('h3',title),graph,description);
     renderHexPlot(graph,hexPlotData(run,id),ylabel);
@@ -90,14 +93,13 @@ function renderHexPlot(host,{points,line,xlabel,series=[],onSelect=point=>choose
   draw('path',{class:'axis',fill:'none',d:'M103 25V268H650'});
   if(line)draw('line',{class:'trend',x1:x(xmin),y1:y(lineY[0]),x2:x(xmax),y2:y(lineY[1])});
   for(const item of series){
-    const samples=valid.filter(p=>p.series===item&&!p.excluded).sort((a,b)=>a.x-b.x);
+    const samples=valid.filter(p=>p.series===item).sort((a,b)=>a.x-b.x);
     if(samples.length>1)draw('polyline',{points:samples.map(p=>x(p.x)+','+y(p.y)).join(' '),
       fill:'none',stroke:item.color,'stroke-width':2,'stroke-dasharray':item.dash});
   }
   for(const p of valid){
-    const label=[p.i===undefined?'':('Строка '+(p.i+1)),p.span,p.series?.label,xlabel+' '+plotNumber(p.x),ylabel+' '+plotNumber(p.y),p.outside?'Экстраполяция':'',p.excluded?'Галочка учёта снята':''].filter(Boolean).join(' · ');
+    const label=[p.i===undefined?'':('Строка '+(p.i+1)),p.span,p.series?.label,xlabel+' '+plotNumber(p.x),ylabel+' '+plotNumber(p.y),p.outside?'Экстраполяция':''].filter(Boolean).join(' · ');
     const attrs={class:'hex-plot-point',cx:x(p.x),cy:y(p.y),r:5,fill:p.series?.color??(p.outside?'#d96913':'#1c5395'),'aria-label':label};
-    if(p.excluded)Object.assign(attrs,{stroke:attrs.fill,'stroke-width':2,fill:'#fff'});
     if(p.i!==undefined)Object.assign(attrs,{tabindex:0,role:'button','data-row':p.i});
     if(p.comparisonIndex!==undefined)attrs['data-comparison-index']=p.comparisonIndex;
     const dot=draw('circle',attrs);

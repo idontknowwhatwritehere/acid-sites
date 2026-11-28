@@ -21,13 +21,33 @@
 .formula-card-header{align-items:center;flex-wrap:wrap}
 .formula-card-header select{max-width:100%;padding:4px 7px;border:1px solid var(--line);border-radius:4px}
 .workspace{align-items:start}
-.gradient-control{max-width:1520px;margin:auto;padding:0 26px 12px}
-.top .gradient-description{color:#c1d6e2}
-.top .gradient-modes button[aria-pressed=true]{outline:2px solid #a4e8d9;outline-offset:-2px}
-.gradient-modes{display:flex;gap:8px;flex-wrap:wrap}
-.gradient-modes button{white-space:normal}
+.top .top-inner{flex-wrap:wrap;align-items:center;gap:10px;padding-bottom:10px}
+.top .hex-nav{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.top .hex-nav button[aria-pressed=true]{background:var(--active);color:#fff;border-color:#9cd7cc}
+.header-actions{display:flex;align-items:center;gap:6px;margin-inline-start:auto}
+.mode-settings{position:relative}
+.mode-settings>summary{list-style:none;cursor:pointer}
+.mode-settings>summary::-webkit-details-marker{display:none}
+.mode-settings>summary:focus-visible{outline:2px solid #a4e8d9;outline-offset:3px}
+.mode-settings[open]>summary{background:#b7e3d9}
+.gradient-control{position:absolute;z-index:9;inset-inline-end:0;top:calc(100% + 7px);width:min(285px,calc(100vw - 30px));
+  border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--paper);color:var(--ink);box-shadow:0 6px 24px #102a4060}
+.gradient-modes{display:grid;gap:6px}
+.gradient-modes button{text-align:left;white-space:normal}
 .gradient-modes button[aria-pressed=true]{background:var(--active);color:#fff}
-.gradient-description{font-size:.85rem;color:var(--muted);margin-top:5px}
+.gradient-description{font-size:.8rem;color:var(--muted);margin-top:6px}
+.header-layers{max-width:1520px;margin:auto;padding:0 26px 10px}
+.header-layer{display:grid;grid-template-columns:6rem minmax(0,1fr);gap:8px;align-items:center;border-top:1px solid #ffffff24}
+.header-layer-label{font-size:.78rem;font-weight:650;color:#d5e6f0}
+.header-options{display:flex;gap:5px;overflow-x:auto;align-items:center;padding:5px 2px;scrollbar-width:thin;min-width:0}
+.header-option{flex:0 0 auto;min-height:32px;padding:4px 9px;background:var(--tab-color,#edf2f6);border-color:var(--tab-border,#c9d6e0);color:var(--ink)}
+.header-option[aria-pressed=true]{outline:2px solid #113a50;outline-offset:-3px;font-weight:750}
+.header-series-options{display:flex;align-items:center;gap:6px;min-width:0}
+.header-series-options #add-series{flex:none;width:32px;height:32px;padding:0;font-size:1.2rem;line-height:1}
+.settings-sync{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.header-option[aria-pressed=true]::before{content:"✓";margin-inline-end:4px}
+@media(max-width:780px){.top .hex-nav{order:3;width:100%}.top .hex-nav button{white-space:normal}}
+@media(max-width:540px){.header-layers{padding-inline:11px}.header-layer{grid-template-columns:4.9rem minmax(0,1fr)}}
 .hex-sheet thead .column-with-unit{white-space:normal;overflow-wrap:anywhere}
 .workspace:has(.hex-sheet.has-intervals){--interval-table-width:56.5rem;display:flex;flex-wrap:wrap}
 .workspace:has(.hex-sheet[data-mode="linear"]){--interval-table-width:51.5rem}
@@ -58,9 +78,8 @@
 .calculation-steps{padding:0 18px 10px 38px;margin:10px 0;font-size:.87rem}.calculation-steps li+li{margin-top:7px}.calculation-steps p{overflow-wrap:anywhere;color:var(--muted)}
 .top-inner{justify-content:space-between}.top-actions{margin-left:0}.hex-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .hex-nav button[aria-pressed=true]{background:var(--active);color:#fff}.hex-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}.hex-toolbar select{max-width:100%;padding:5px 8px}.hex-toolbar .sync{margin-left:auto}.parameters{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px;padding:12px 15px;border-bottom:1px solid var(--line)}.parameters label{display:grid;gap:3px;font-size:.84rem}.parameters input{width:100%;padding:4px 6px;border:1px solid #cbd8e3;border-radius:4px;color:var(--blue)}.hex-sheet{min-width:560px}.hex-sheet td.output{padding:5px 7px}.hex-sheet tr[data-outside=true] td{background:#fff0d6}.hex-sheet tr[data-selected=true] th{box-shadow:inset 3px 0 var(--teal)}.hex-sheet th button{max-width:100%;background:transparent;border:0;color:inherit;font-size:inherit}.hex-sheet td:last-child{white-space:normal;text-align:left}.hex-sheet .output{font-size:.81rem}.hex-sheet caption{text-align:left;padding:8px 15px;color:var(--muted)}.hex-actions{display:flex;gap:8px;flex-wrap:wrap;padding:10px 15px;border-top:1px solid var(--line)}.hex-actions label{display:flex;align-items:center;gap:5px;font-size:.85rem}.hex-stats{padding:10px 15px;display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}.hex-stats div{padding:7px;background:#f0f5fa;border-radius:5px}.hex-stats dt{color:var(--muted);font-size:.78rem}.hex-stats dd{margin:0;font-variant-numeric:tabular-nums}.hex-foot{margin:0 15px 12px;color:var(--muted);font-size:.8rem}.hex-detail{white-space:pre-line;overflow-wrap:anywhere}.hex-plot-point{cursor:pointer}.hex-plot-point[aria-pressed=true]{stroke:#122c40;stroke-width:3}.hex-method a{color:#115d52}.hex-paste textarea{width:100%;min-height:7rem;resize:vertical;padding:6px}.hex-paste p{font-size:.85rem;color:var(--muted)}.hex-toolbar label{display:flex;align-items:center;gap:6px}
-.carrier-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;margin-bottom:12px}
-.carrier-tab{background:var(--tab-color,#edf2f6);border-color:var(--tab-border,#c9d6e0);color:var(--ink)}
-.carrier-tab[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px;font-weight:750}
+.comparison-heading-right{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;margin-inline-start:auto}
+#comparison-cv{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
 .comparison .plot-wrap{max-width:900px;margin:auto}
 .comparison .legend{justify-content:center}
 #comparison-tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;padding:0 12px 12px;align-items:start}
@@ -74,7 +93,15 @@
 .comparison-series-table{border-collapse:collapse;width:100%;font-size:.83rem;font-variant-numeric:tabular-nums}
 .comparison-series-table th,.comparison-series-table td{padding:3px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 .comparison-series-table thead{background:#edf2f6}
-.comparison-series-table tr[data-selected=true]{background:#e4f4ee}
+.comparison-series-table tr[data-selected=true]>*,.hex-sheet tr[data-selected=true]>*{
+  background:#d7e9fa;
+  box-shadow:inset 0 2px #4a729c,inset 0 -2px #4a729c}
+.hex-sheet tr[data-outside=true][data-selected=true] td{background:#fff0d6}
+.comparison-series-table tr[data-selected=true] th[scope=row],.hex-sheet tr[data-selected=true] th[scope=row]{
+  box-shadow:inset 4px 0 #4a729c,inset 0 2px #4a729c,inset 0 -2px #4a729c}
+.comparison-summary{display:flex;flex-wrap:wrap;gap:8px 20px;width:fit-content;margin:0 15px 8px;padding:8px 12px;border:1px solid #9eb5cc;border-radius:6px;background:#f0f5fa}
+.comparison-summary dt{font-size:.875rem;font-weight:650}
+.comparison-summary dd{margin:3px 0 0;font-variant-numeric:tabular-nums;font-weight:710}
 .comparison-series-table input{accent-color:var(--teal)}
 .comparison-series .hex-foot{margin-top:9px}
 .repro-content{padding:0 15px 14px}
@@ -110,27 +137,41 @@
 .excel-dialog button:disabled{opacity:.5;cursor:default}
 #excel-status:empty{display:none}
 #excel-status{font-size:.85rem;color:#8e3542}
+.header-option:hover{background:#eee4fa;border-color:#9473b2;color:#3d2458}
+.hex-stats [data-convergence="green"]{background:#dcf3e8;color:#14573f}
+.hex-stats [data-convergence="amber"]{background:#fff3d2;color:#704c13}
+.hex-stats [data-convergence="red"]{background:#ffe3df;color:#852f28}
 </style></head><body>
-<header class="top"><div class="top-inner"><div><h1>Проницаемость кислот</h1><p class="project">Кондуктометрический эксперимент · Кислоты1.xlsx</p></div><button class="action excel-trigger" id="open-excel" type="button">Выгрузить в Excel</button></div><div class="gradient-control" id="gradient-control">
-<div class="gradient-modes" id="gradient-modes" role="group" aria-label="Режим расчёта проницаемости"></div>
-<p class="gradient-description" id="gradient-description" aria-live="polite"></p>
-</div>
-</header>
-<main>
-<nav class="carrier-tabs" id="carrier-tabs" aria-label="Переносчики"></nav>
+<header class="top">
+<div class="top-inner">
+<h1>Проницаемость кислот</h1>
 <nav class="hex-nav" aria-label="Разделы">
 <button class="action" id="calibration-view" type="button" aria-pressed="false">Калибровки кислот</button>
 <button class="action" id="permeability-view" type="button" aria-pressed="true">Пересчёт проницаемости</button>
 <button class="action" id="compare-view" type="button" aria-pressed="false">Сравнение проницаемости</button>
 </nav>
-<div class="hex-toolbar">
-<label>Кислота <select id="acid"></select></label>
-<label id="series-control">Серия <select id="series"></select></label>
-<button class="action" id="add-series" type="button">+ Серия эксперимента</button>
-<button class="action" id="delete-series" type="button">Удалить серию</button>
-<button class="action sync" id="sync" type="button">Подтянуть калибровки i‑BuBn</button>
+<div class="header-actions">
+<button class="action excel-trigger" id="open-excel" type="button">Выгрузить в Excel</button>
+<details class="mode-settings" id="mode-settings">
+<summary class="action" id="mode-settings-button" aria-label="Настройки" title="Настройки"><span aria-hidden="true">⚙</span></summary>
+<div class="gradient-control">
+<div class="gradient-modes" id="gradient-modes" role="group" aria-label="Режим расчёта проницаемости"></div>
+<p class="gradient-description" id="gradient-description" aria-live="polite"></p>
+<div class="settings-sync">
+<button class="action" id="sync" type="button">Подтянуть калибровки</button>
+<p class="gradient-description" id="sync-status" role="status"></p>
 </div>
-<p class="hex-foot" id="sync-status" role="status"></p>
+</div>
+</details>
+</div>
+</div>
+<div class="header-layers">
+<div class="header-layer"><span class="header-layer-label" id="carrier-label">Переносчик</span><nav class="header-options" id="carrier-tabs" aria-labelledby="carrier-label"></nav></div>
+<div class="header-layer"><span class="header-layer-label" id="acid-label">Кислота</span><nav class="header-options" id="acid-tabs" aria-labelledby="acid-label"></nav></div>
+<div class="header-layer"><span class="header-layer-label" id="series-label">Серия</span><div class="header-series-options"><nav class="header-options" id="series-tabs" aria-labelledby="series-label"></nav><button class="action" id="add-series" type="button" aria-label="Добавить серию" title="Добавить серию">+</button></div></div>
+</div>
+</header>
+<main>
 <div id="experiment-content">
 <div class="workspace">
 <section class="card" aria-labelledby="sheet-title">
@@ -140,8 +181,6 @@
 <div class="hex-actions" id="actions">
 <button class="action" id="add" type="button">+ Строка</button>
 <button class="action" id="paste" type="button">Вставить из Excel</button>
-<label><input id="show-excluded" type="checkbox">Показывать исключённые точки</label>
-<label><input id="extrapolate" type="checkbox">Учитывать экстраполяцию</label>
 </div>
 </section>
 <section class="card plot-card" aria-labelledby="plot-title">
@@ -168,7 +207,12 @@
 <div id="other-plots"></div>
 </div>
 <section class="card comparison" id="comparison" aria-labelledby="comparison-title" hidden>
-<div class="card-head formula-card-header"><h2 id="comparison-title">Сравнение интервальной проницаемости</h2><span class="desc" id="comparison-mode"></span></div>
+<div class="card-head formula-card-header"><h2 id="comparison-title">Сравнение интервальной проницаемости</h2><div class="comparison-heading-right"><span class="desc" id="comparison-mode"></span><div id="comparison-cv" aria-label="Внутрисерийный CV по сериям"></div></div></div>
+<dl class="comparison-summary" aria-live="polite">
+<div><dt>Итоговая P ± SD</dt><dd id="comparison-summary-value"></dd></div>
+<div><dt>Межсерийный CV, %</dt><dd id="comparison-summary-cv"></dd></div>
+<div><dt>Сходимость</dt><dd id="comparison-summary-convergence"></dd></div>
+</dl>
 <div id="comparison-plot" class="plot-wrap"></div>
 <p id="comparison-point" class="hex-foot" aria-live="polite"></p>
 <div id="comparison-tables"></div>
@@ -199,6 +243,7 @@
 <fieldset><legend>Режимы расчёта</legend><div class="excel-group-actions" data-picker="excel-modes"><button class="action secondary" type="button" data-all="true">Выбрать все</button><button class="action secondary" type="button" data-all="false">Снять выбор</button></div><div id="excel-modes" class="excel-options"></div></fieldset>
 <fieldset><legend>Переносчики</legend><div class="excel-group-actions" data-picker="excel-carriers"><button class="action secondary" type="button" data-all="true">Выбрать все</button><button class="action secondary" type="button" data-all="false">Снять выбор</button></div><div id="excel-carriers" class="excel-options"></div></fieldset>
 <fieldset><legend>Кислоты</legend><div class="excel-group-actions" data-picker="excel-acids"><button class="action secondary" type="button" data-all="true">Выбрать все</button><button class="action secondary" type="button" data-all="false">Снять выбор</button></div><div id="excel-acids" class="excel-options"></div></fieldset>
+<label><input id="excel-include-excluded" type="checkbox"> Включить скрытые точки в графики и расчёты Excel</label>
 <p class="hex-foot">Для каждого переносчика создаётся отдельная книга. Несколько книг скачиваются в ZIP-архиве.</p>
 <p id="excel-status" class="error" role="status"></p>
 <div class="dialog-actions"><button class="action secondary" id="cancel-excel" type="button">Отмена</button><button class="action" type="submit">Скачать Excel</button></div>
