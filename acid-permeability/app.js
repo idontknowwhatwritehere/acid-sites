@@ -77,7 +77,7 @@ function mountHeaderOptions(id,options,pick){
     const button=node('button',label);
     button.className='action header-option';button.type='button';button.dataset.key=key;
     button.onclick=()=>{
-      if(button.getAttribute('aria-pressed')==='true'&&id!=='series-tabs')return;
+      if(button.getAttribute('aria-pressed')==='true'&&!(id==='series-tabs'&&view==='comparison'))return;
       pick(key);selected=null;save();mount();
     };
     return button;
@@ -91,7 +91,10 @@ function mount(){
   if(!indices.includes(series))series=indices[0]??nextSeries();
   mountHeaderOptions('carrier-tabs',carriers.map(name=>[name,name]),name=>{carrier=name;series=0;});
   mountHeaderOptions('acid-tabs',acids.map(name=>[name,name]),name=>{acid=name;series=0;});
-  mountHeaderOptions('series-tabs',(indices.length?indices:[series]).map(index=>[index,'Серия '+(index+1)]),index=>{series=index;view='permeability';});
+  mountHeaderOptions('series-tabs',(indices.length?indices:[series]).map(index=>[index,'Серия '+(index+1)]),index=>{
+    series=index;
+    if(view==='comparison')view='permeability';
+  });
   const cal=view==='calibration',compare=view==='comparison';
   el('compare-view').setAttribute('aria-pressed',String(compare));
   el('experiment-content').hidden=compare;
