@@ -140,7 +140,7 @@ function exportWorkbook(sheets) {
     }
   }
   files['xl/workbook.xml']=xml+'<workbook xmlns="'+sheetNs+'"'+xmlnsRel+'><bookViews><workbookView/></bookViews><sheets>'+
-    sheetTags.join('')+'</sheets></workbook>';
+    sheetTags.join('')+'</sheets><calcPr calcMode="auto" fullCalcOnLoad="1"/></workbook>';
   files['xl/_rels/workbook.xml.rels']=relationships(links.join('')+relationship(sheets.length+1,'styles','styles.xml'));
   files['[Content_Types].xml']=xml+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
@@ -150,19 +150,19 @@ function exportWorkbook(sheets) {
 
 function calibrationDrawing() {
   return workbookXml+'<xdr:wsDr xmlns:xdr="'+drawingNs+'" xmlns:a="'+artNs+'">'+
-    '<xdr:oneCellAnchor><xdr:from><xdr:col>9</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>'+
+    '<xdr:oneCellAnchor><xdr:from><xdr:col>5</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>'+
     '<xdr:ext cx="5700000" cy="3300000"/><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="2" name="Калибровочный график"/>'+
     '<xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>'+
     '<a:graphic><a:graphicData uri="'+chartNs+'"><c:chart xmlns:c="'+chartNs+'"'+xmlnsRel+' r:id="rId1"/></a:graphicData></a:graphic>'+
     '</xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>';
 }
 
-function calibrationScatter(points,rowCount,hasBlank,sheetName) {
+function calibrationScatter(points,firstRow,rowCount,sheetName) {
   const title=text=>'<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>'+workbookXmlText(text)+
     '</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>';
   const values=(key,column)=>{
     const quoted="'"+sheetName.replace(/'/g,"''")+"'";
-    const range=quoted+'!$'+column+'$1:$'+column+'$'+rowCount;
+    const range=quoted+'!$'+column+'$'+firstRow+':$'+column+'$'+(firstRow+rowCount-1);
     return '<c:numRef><c:f>'+workbookXmlText(range)+'</c:f><c:numCache><c:formatCode>General</c:formatCode>'+
       '<c:ptCount val="'+rowCount+'"/>'+points.map(point=>
         '<c:pt idx="'+point.i+'"><c:v>'+point[key]+'</c:v></c:pt>').join('')+'</c:numCache></c:numRef>';
@@ -174,48 +174,115 @@ function calibrationScatter(points,rowCount,hasBlank,sheetName) {
     '<c:trendline><c:trendlineType val="linear"/></c:trendline>':'';
   const series=rowCount?'<c:ser><c:idx val="0"/><c:order val="0"/><c:spPr><a:ln><a:noFill/></a:ln></c:spPr>'+
     '<c:marker><c:symbol val="circle"/><c:size val="5"/></c:marker>'+trend+
-    '<c:xVal>'+values('x','G')+'</c:xVal><c:yVal>'+values('y','H')+'</c:yVal></c:ser>':'';
+    '<c:xVal>'+values('x','L')+'</c:xVal><c:yVal>'+values('y','M')+'</c:yVal></c:ser>':'';
   return workbookXml+'<c:chartSpace xmlns:c="'+chartNs+'" xmlns:a="'+artNs+'"><c:chart>'+title('Калибровочный график')+
     '<c:plotArea><c:scatterChart><c:scatterStyle val="marker"/>'+series+'<c:axId val="10"/><c:axId val="20"/></c:scatterChart>'+
-    axis(10,20,'b','[H⁺], мкмоль/л')+axis(20,10,'l',(hasBlank?'κ − κ₀':'κ')+', мкСм/см')+'</c:plotArea>'+
-    '<c:plotVisOnly val="0"/></c:chart></c:chartSpace>';
+    axis(10,20,'b','[H⁺], мкмоль/л')+axis(20,10,'l','κ − κ₀, мкСм/см')+'</c:plotArea>'+
+    '<c:plotVisOnly val="0"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>';
+}
+
+function spreadsheetColumn(index) {
+  let column='';
+  for(let remaining=index+1;remaining;remaining=Math.floor((remaining-1)/26)){
+    column=String.fromCharCode(65+(remaining-1)%26)+column;
+  }
+  return column;
+}
+
+function spreadsheetCell(ref,{value,formula,style,error=false}) {
+  const attrs=' r="'+ref+'"'+(style?' s="'+style+'"':'');
+  if(formula){
+    const type=error?' t="e"':Number.isFinite(value)?'':' t="str"';
+    const cached=error?'#N/A':Number.isFinite(value)?value:'';
+    return '<c'+attrs+type+'><f>'+workbookXmlText(formula)+'</f><v>'+cached+'</v></c>';
+  }
+  if(Number.isFinite(value))return '<c'+attrs+'><v>'+value+'</v></c>';
+  if(typeof value==='string')return '<c'+attrs+' t="inlineStr"><is><t>'+workbookXmlText(value)+'</t></is></c>';
+  return '';
+}
+
+function balanceParts(h,k1,k2,k3) {
+  const first=k1+'*'+h+'^2', second=k1+'*'+k2+'*'+h, third=k1+'*'+k2+'*'+k3;
+  return {num:first+'+2*'+second+'+3*'+third,den:h+'^3+'+first+'+'+second+'+'+third};
 }
 
 function calibrationSheetsWorkbook(sheets) {
-  return exportWorkbook(sheets.map(({name,details,rows,points,hasBlank})=>{
-    const header=['№','C стандарта, моль/л','Показание κ, мкСм/см','[H⁺], мкмоль/л','C по тренду, моль/л','В графике'];
-    const table=[...details,[],header,...rows];
-    const rowCount=table.length;
-    const pointByRow=new Map(points.map(point=>[point.i,point]));
-    const firstStandard=details.length+3;
-    const data=Array.from({length:rowCount},(_,index)=>{
-      const row=table[index]??[];
-      const number=index+1;
-      const cells=row.map((value,col)=>{
-        const ref='ABCDEF'[col]+number;
-        if(Number.isFinite(value))return '<c r="'+ref+'"><v>'+value+'</v></c>';
-        if(typeof value!=='string')return '';
-        return '<c r="'+ref+'" t="inlineStr"'+(row===header?' s="1"':'')+'><is><t>'+workbookXmlText(value)+'</t></is></c>';
-      }).join('');
-      const point=pointByRow.get(index);
-      const standard=firstStandard+index;
-      const formulaCell=(column,formula,value)=>{
-        const error=value===undefined;
-        return '<c r="'+column+number+'"'+(error?' t="e"':'')+'><f>'+workbookXmlText(formula)+'</f><v>'+
-          (error?'#N/A':value)+'</v></c>';
-      };
-      let source='';
-      if(index<rows.length){
-        const c='B'+standard, reading='C'+standard, hydrogen='D'+standard, enabled='F'+standard;
-        source=formulaCell('G','IF(AND(ISNUMBER('+c+'),'+c+'>0,ISNUMBER('+reading+'),'+reading+
-          '>=0,ISNUMBER('+hydrogen+'),'+hydrogen+'>0,'+enabled+'="Да"),'+hydrogen+',NA())',point?.x)+
-          formulaCell('H','IF(ISNUMBER(G'+number+'),'+reading+'-$B$3,NA())',point?.y);
+  return exportWorkbook(sheets.map(sheet=>{
+    const {name,title,pka,k,blank,rows,points,line}=sheet;
+    const first=22;
+    const last=first+rows.length-1;
+    const worksheetRows=new Map();
+    function cell(column,row,value,formula,style,error) {
+      const columns=worksheetRows.get(row)??new Map();
+      columns.set(column,spreadsheetCell(spreadsheetColumn(column)+row,{value,formula,style,error}));
+      worksheetRows.set(row,columns);
+    }
+    const range=column=>column+first+':'+column+last;
+    const weights=range('N'), hRange=range('H'), yRange=range('F');
+    const sum=(...ranges)=>'SUMPRODUCT('+[weights,...ranges].join(',')+')';
+    cell(0,1,title,undefined,1);
+    cell(0,2,'pKₐ₁ · pKₐ₂ · pKₐ₃');
+    cell(0,3,'Фон κ₀, мкСм/см');
+    cell(1,3,blank);
+    cell(0,4,'K₁ · K₂ · K₃, мкмоль/л');
+    for(let index=0;index<3;index++){
+      const ref=spreadsheetColumn(index+1)+'2';
+      cell(index+1,2,pka[index]);
+      cell(index+1,4,k?.[index]??(index>=pka.length?0:null),index<pka.length?
+        (Number.isFinite(k?.[index])?'10^(6-'+ref+')':undefined):'0');
+    }
+    const regression=[
+      ['Наклон a',line?.a,line?'B11/B9':undefined],
+      ['Свободный член b',line?.b,line?'('+sum(yRange)+'-B5*'+sum(hRange)+')/B8':undefined],
+      ['R²',line?.r2,Number.isFinite(line?.r2)?'B11^2/(B9*B10)':undefined],
+      ['Точек в тренде',points.length,'SUM('+weights+')'],
+      ['Sxx',line?.sxx,'MAX(0,'+sum(hRange,hRange)+'-'+sum(hRange)+'^2/MAX(1,B8))'],
+      ['Syy',line?.sst,'MAX(0,'+sum(yRange,yRange)+'-'+sum(yRange)+'^2/MAX(1,B8))'],
+      ['Sxy',line?.sxy,sum(hRange,yRange)+'-'+sum(hRange)+'*'+sum(yRange)+'/MAX(1,B8)'],
+    ];
+    for(const [index,[label,value,formula]] of regression.entries()){
+      cell(0,index+5,label);
+      cell(1,index+5,value,rows.length?formula:undefined);
+    }
+    cell(0,14,'Входные данные: C, κ из таблицы сайта, pKₐ и фон κ₀.');
+    cell(0,15,'Из показания κ вычитается фон κ₀.');
+    cell(0,16,'Баланс зарядов без автопротолиза: [H⁺] = C × N / D.');
+    cell(0,17,'Goal Seek: установить невязку в I равной 0, изменяя [H⁺] в H той же строки.');
+    cell(0,18,'Калибровка: κ − κ₀ = a × [H⁺] + b. График и регрессия используют точки, включённые на сайте.');
+
+    const headers=['№','C, моль/л','Показание κ, мкСм/см','','','κ − κ₀, мкСм/см','C, мкмоль/л','[H⁺], мкмоль/л','Невязка для Goal Seek','',
+      '','X графика','Y графика','Вес точки'];
+    headers.forEach((label,col)=>cell(col,first-1,label,undefined,1));
+    const plotted=new Set(points.map(point=>point.i));
+    for(const row of rows){
+      const n=first+row.i;
+      const active=plotted.has(row.i);
+      const hasReading=row.raw!==null&&row.raw>=0&&row.measured!==null;
+      const h='H'+n, c='G'+n;
+      const constants=['$B$4','$C$4','$D$4'];
+      const atH=balanceParts(h,...constants);
+      cell(0,n,row.i+1);
+      cell(1,n,row.c);
+      cell(2,n,hasReading?row.measured:null);
+      cell(5,n,hasReading?row.y:null,hasReading?'C'+n+'-$B$3':undefined);
+      cell(6,n,row.c>0?row.c*1e6:null,row.c>0?'B'+n+'*10^6':undefined);
+      cell(7,n,row.h);
+      if(Number.isFinite(row.h)&&k){
+        const [k1,k2,k3]=k;
+        const num=k1*row.h**2+2*k1*k2*row.h+3*k1*k2*k3;
+        const den=row.h**3+k1*row.h**2+k1*k2*row.h+k1*k2*k3;
+        cell(8,n,row.h-row.c*1e6*num/den,h+'-'+c+'*('+atH.num+')/('+atH.den+')');
       }
-      return '<row r="'+number+'">'+cells+source+'</row>';
-    }).join('');
-    const body='<dimension ref="A1:H'+rowCount+'"/><cols><col min="1" max="1" width="14" customWidth="1"/>'+
-      '<col min="2" max="5" width="27" customWidth="1"/><col min="6" max="6" width="14" customWidth="1"/><col min="7" max="8" width="12" hidden="1" customWidth="1"/></cols>'+
-      '<sheetData>'+data+'</sheetData>';
-    return {name,body,chart:rows.length?sheetName=>calibrationScatter(points,rows.length,hasBlank,sheetName):null};
+      cell(11,n,active?row.h:null,active?h:undefined);
+      cell(12,n,active?row.y:null,active?'F'+n:undefined);
+      cell(13,n,Number(active));
+    }
+    const sheetData=[...worksheetRows.entries()].sort(([a],[b])=>a-b).map(([row,columns])=>
+      '<row r="'+row+'">'+[...columns.entries()].sort(([a],[b])=>a-b).map(([,xml])=>xml).join('')+'</row>').join('');
+    const body='<dimension ref="A1:N'+Math.max(first-1,last)+'"/>'+
+      '<cols><col min="1" max="1" width="31" customWidth="1"/><col min="2" max="3" width="25" customWidth="1"/><col min="4" max="5" width="12" hidden="1" customWidth="1"/><col min="6" max="9" width="25" customWidth="1"/>'+
+      '<col min="10" max="14" width="13" hidden="1" customWidth="1"/></cols>'+
+      '<sheetData>'+sheetData+'</sheetData>';
+    return {name,body,chart:rows.length?sheetName=>calibrationScatter(points,first,rows.length,sheetName):null};
   }));
 }

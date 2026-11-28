@@ -1,0 +1,142 @@
+const defaultReproLimits={excellent:5,good:10,acceptable:15,low:20,within:20};
+const convergenceLabels=['Отличная','Хорошая','Удовлетворительная','Низкая','Неудовлетворительная'];
+// Квантили t(0,975) для 1–30 степеней свободы. При больших df — разложение по 1/df.
+const t975=[12.7062,4.30265,3.18245,2.77645,2.57058,2.44691,2.36462,2.306,2.26216,2.22814,
+  2.201,2.179,2.160,2.145,2.131,2.120,2.110,2.101,2.093,2.086,2.080,2.074,2.069,2.064,
+  2.060,2.056,2.052,2.048,2.045,2.042];
+function tCritical95(df){
+  if(df<=t975.length)return t975[df-1];
+  const z=1.95996398454;
+  return z+(z**3+z)/(4*df)+(5*z**5+16*z**3+3*z)/(96*df**2)+
+    (3*z**7+19*z**5+17*z**3-15*z)/(384*df**3);
+}
+function reproducibilityStats(means){
+  const stats=summarizeValues(means);
+  const margin=stats.count>1?tCritical95(stats.count-1)*stats.sd/Math.sqrt(stats.count):null;
+  return {...stats,ci:margin===null?null:[stats.mean-margin,stats.mean+margin]};
+}
+function convergenceRating(cv,limits){
+  if(!Number.isFinite(cv))return '—';
+  const grade=[limits.excellent,limits.good,limits.acceptable,limits.low].findIndex(limit=>cv<=limit);
+  return convergenceLabels[grade<0?4:grade];
+}
+function excludedFromRepro(){return carrierData(carrier).reproExcluded?.[acid]??[];}
+function showReproducibility(groups){
+  const limits=defaultReproLimits;
+  const excluded=new Set(excludedFromRepro());
+  const selectedGroups=groups.filter(({index,run})=>!excluded.has(index)&&run.summary.count>0);
+  const stats=reproducibilityStats(selectedGroups.map(({run})=>run.summary.mean));
+  const picker=el('repro-series');
+  picker.replaceChildren(...groups.map(({index,run})=>{
+    const label=node('label'), input=node('input');
+    const name=node('span','Серия '+(index+1)+(run.summary.count?'':' · нет интервалов'));
+    name.className='series-label';name.style.setProperty('--series-color',seriesColor(index));
+    input.type='checkbox';input.checked=!excluded.has(index)&&run.summary.count>0;
+    input.disabled=run.summary.count===0;
+    input.dataset.index=index;
+    label.append(input,name);
+    input.onchange=()=>{
+      const focused=document.activeElement===input;
+      if(input.checked)excluded.delete(index);
+      else excluded.add(index);
+      const settings=(carrierData(carrier).reproExcluded??=Object.create(null));
+      Object.defineProperty(settings,acid,{value:[...excluded],enumerable:true,writable:true,configurable:true});
+      save();showReproducibility(groups);
+      if(focused)picker.querySelector('[data-index="'+index+'"]')?.focus({preventScroll:true});
+    };
+    return label;
+  }));
+  if(!groups.length)picker.append(node('span','Нет серий для выбранной кислоты.'));
+  const meanSd=stats.sd===null?formulaValue(stats.mean,'см/с'):
+    formulaValue(stats.mean)+' ± '+formulaValue(stats.sd,'см/с');
+  const ci=stats.ci?formulaValue(stats.ci[0])+' … '+formulaValue(stats.ci[1],'см/с'):'—';
+  el('repro-stats').replaceChildren(...[
+    ['Серий в расчёте',stats.count],['Итоговая P ± SD',meanSd],['Межсерийный CV, %',fmt(stats.cv)],
+    ['95% ДИ',ci],['Сходимость',convergenceRating(stats.cv,limits)]
+  ].map(([label,value])=>{const box=node('div');box.append(node('dt',label),node('dd',value));return box;}));
+  drawReproPlot(selectedGroups,stats);
+  drawReproDeviations(selectedGroups,stats.mean);
+  const extrapolated=selectedGroups.filter(({run})=>[...run.intervals.values()].some(p=>p.outside));
+  const high=selectedGroups.filter(({run})=>run.summary.cv>limits.within);
+  const extrapolation=el('repro-extrapolation'),highCV=el('repro-high-cv');
+  extrapolation.hidden=!extrapolated.length;
+  extrapolation.textContent=extrapolated.length?'Экстраполяция: '+extrapolated.map(({index})=>'серия '+(index+1)).join(', ')+'.':'';
+  highCV.hidden=!high.length;
+  highCV.textContent=high.length?'Высокий внутрисерийный CV: '+high.map(({index,run})=>'серия '+(index+1)+' ('+fmt(run.summary.cv)+'%)').join(', ')+'.':'';
+
+}
+function drawReproDeviations(groups,mean){
+  const host=el('repro-deviations');
+  host.replaceChildren();
+  if(!groups.length)return;
+  const table=node('table');table.className='comparison-series-table';
+  table.setAttribute('aria-label','Отклонения средних проницаемостей серий');
+  const header=table.createTHead().insertRow();
+  for(const label of ['Серия','Среднее P, см/с','Внутрисерийное SD, см/с','Отклонение, %']){
+    const th=node('th',label);th.scope='col';header.append(th);
+  }
+  const body=table.createTBody();
+  for(const {index,run} of groups){
+    const tr=body.insertRow(),th=node('th','Серия '+(index+1));th.scope='row';
+    th.className='series-label';th.style.setProperty('--series-color',seriesColor(index));
+    const delta=mean===0?null:100*(run.summary.mean-mean)/Math.abs(mean);
+    tr.append(th,node('td',formulaValue(run.summary.mean)),node('td',formulaValue(run.summary.sd)),
+      node('td',delta>0?'+'+fmt(delta):fmt(delta)));
+  }
+  host.append(table);
+}
+function drawReproPlot(groups,stats){
+  const host=el('repro-chart');
+  host.replaceChildren();
+  const key=el('repro-key');
+  key.hidden=!groups.length;
+  if(!groups.length){
+    host.append(node('p','Выберите серию с рассчитанной проницаемостью.'));
+    return;
+  }
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+  const width=Math.max(640,130+groups.length*64),left=112,right=width-22,top=20,bottom=215;
+  svg.setAttribute('viewBox','0 0 '+width+' 270');
+  svg.classList.add('plot');
+  svg.style.minWidth=Math.max(370,groups.length*48+80)+'px';
+  svg.setAttribute('role','img');
+  svg.setAttribute('aria-label','Средние проницаемости серий, внутрисерийные планки SD и межсерийная полоса SD');
+  const draw=(tag,attrs,text,parent=svg)=>{
+    const element=document.createElementNS(ns,tag);
+    for(const [key,value] of Object.entries(attrs))element.setAttribute(key,value);
+    if(text!==undefined)element.textContent=text;
+    parent.append(element);
+    return element;
+  };
+  const values=groups.flatMap(({run})=>[run.summary.mean-(run.summary.sd??0),run.summary.mean+(run.summary.sd??0)]);
+  values.push(stats.mean-(stats.sd??0),stats.mean+(stats.sd??0));
+  const min=Math.min(...values),max=Math.max(...values),pad=(max-min||Math.abs(max)||1)*0.08;
+  const low=min-pad,high=max+pad;
+  const x=i=>left+(i+0.5)*(right-left)/groups.length;
+  const y=v=>bottom-(v-low)*(bottom-top)/(high-low);
+  if(stats.sd!==null)draw('rect',{x:left,y:y(stats.mean+stats.sd),width:right-left,
+    height:y(stats.mean-stats.sd)-y(stats.mean+stats.sd),fill:'#d9eee8'});
+  for(let j=0;j<=4;j++){
+    const value=low+j*(high-low)/4,height=y(value);
+    draw('line',{x1:left,x2:right,y1:height,y2:height,class:'grid'});
+    draw('text',{x:left-9,y:height+4,'text-anchor':'end'},plotNumber(value));
+  }
+  draw('path',{class:'axis',fill:'none',d:'M'+left+' '+top+'V'+bottom+'H'+right});
+  draw('line',{x1:left,x2:right,y1:y(stats.mean),y2:y(stats.mean),stroke:'#087c71','stroke-width':2});
+  groups.forEach(({index,run},i)=>{
+    const cx=x(i),cy=y(run.summary.mean),sd=run.summary.sd,color=seriesColor(index);
+    const g=draw('g',{});
+    draw('title',{},'Серия '+(index+1)+' · '+formulaValue(run.summary.mean,'см/с')+
+      (sd===null?'':' ± '+formulaValue(sd,'см/с')),g);
+    if(sd!==null){
+      const a=y(run.summary.mean-sd),b=y(run.summary.mean+sd);
+      draw('path',{d:'M'+cx+' '+a+'V'+b+'M'+(cx-6)+' '+a+'h12M'+(cx-6)+' '+b+'h12',
+        fill:'none',stroke:color,'stroke-width':2},undefined,g);
+    }
+    draw('circle',{cx,cy,r:5,fill:color},undefined,g);
+    draw('text',{x:cx,y:bottom+18,'text-anchor':'middle',style:'fill:'+color},String(index+1));
+  });
+  draw('text',{x:(left+right)/2,y:259,'text-anchor':'middle',class:'axis-label'},'Серия');
+  draw('text',{transform:'translate(20 120) rotate(-90)','text-anchor':'middle',class:'axis-label'},'P, см/с');
+  host.append(svg);
+}

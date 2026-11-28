@@ -110,3 +110,58 @@ function invert(y,line,k,water=false,lambdas=null) {
   const result=lambdas?fromTheory(x,k,water,lambdas):fromHydrogen(x,k,water);
   return result?{...result,x}:null;
 }
+function millimolar(value){return Number.isFinite(value)?value*1000:null;}
+function logarithmicMean(a,b){
+  if(a===b)return a;
+  const low=Math.min(a,b),high=Math.max(a,b);
+  const difference=high-low,relative=difference/low;
+  const logRatio=Number.isFinite(relative)?Math.log1p(relative):Math.log(high)-Math.log(low);
+  return difference/logRatio;
+}
+const gradientModes={
+  direct:{
+    label:'Прямой расчёт',average:null,
+    description:'Используется ΔC в конце интервала.',
+    gradient:(start,end)=>end
+  },
+  linear:{
+    label:'Линейное уменьшение',average:'Среднее арифметическое',
+    description:'Используется среднее арифметическое ΔC в начале и конце интервала.',
+    gradient:(start,end)=>start+(end-start)/2
+  },
+  exponential:{
+    label:'Экспоненциальное уменьшение',average:'Логарифмическое среднее',
+    description:'Используется логарифмическое среднее ΔC в начале и конце интервала.',
+    gradient:logarithmicMean
+  }
+};
+function measureIntervals(rows,areaM2,receiverVolumeM3,mode){
+  const ordered=rows.filter(row=>Number.isFinite(row.t)&&row.t>=0).sort((a,b)=>a.t-b.t);
+  const intervals=new Map();
+  for(let i=1;i<ordered.length;i++){
+    const a=ordered[i-1],b=ordered[i],dt=b.t-a.t;
+    if(!a.eligible||!b.eligible||b.included===false||!(dt>0))continue;
+    // ммоль/л численно равны моль/м³.
+    const gradient=gradientModes[mode].gradient(millimolar(a.delta),millimolar(b.delta));
+    const receiverDelta=millimolar(b.receiver-a.receiver);
+    const flux=receiverVolumeM3*receiverDelta/(areaM2*dt);
+    const p=flux/gradient*(100/60);
+    if(!Number.isFinite(p))continue;
+    const midpoint=a.t+dt/2;
+    intervals.set(b.i,{i:b.i,start:a.i,x:mode==='direct'?b.t:midpoint,midpoint,dt,receiverDelta,gradient,flux,p,outside:a.outside||b.outside,
+      span:fmt(a.t)+'–'+fmt(b.t)+' мин'});
+  }
+  return intervals;
+}
+function summarizeIntervals(intervals){
+  return summarizeValues(Array.from(intervals.values(),interval=>interval.p));
+}
+function summarizeValues(values){
+  const count=values.length;
+  const sum=count?values.reduce((total,value)=>total+value,0):null;
+  const mean=count?sum/count:null;
+  const squared=count>1?values.reduce((total,value)=>total+(value-mean)**2,0):null;
+  const sd=count>1?Math.sqrt(squared/(count-1)):null;
+  const cv=sd!==null&&mean!==0?sd/Math.abs(mean)*100:null;
+  return {count,sum,mean,squared,sd,cv};
+}
