@@ -96,6 +96,11 @@ function renderFormulas(cal,run,row,isCal){
       ['Длительность интервала',[dt,'=',tEnd,'−',tStart]],
       ['Изменение концентрации в приёмнике',[receiverDelta,'=',receiverEnd,'−',receiverStart]]
     ];
+    if(run.mode==='direct'){
+      const donor=term('Cд','концентрация донора',millimolar(row?.donor),'ммоль/л','Для выбранной строки: из начальной концентрации донора вычитается прирост концентрации приёмника, умноженный на отношение объёмов приёмника и донора.');
+      const delta=term('ΔC','разность концентраций',millimolar(row?.delta),'ммоль/л','Концентрация донора минус концентрация приёмника в выбранной строке.',selectedColumn('delta'));
+      cards.push(['Разность концентраций ΔC',[delta,'=',donor,'−',back]]);
+    }
     if(detailed){
       const {count,sum,mean,squared,sd,cv}=run.summary;
       const countTerm=term('N','число интервалов',count,'','Количество интервалов с рассчитанной проницаемостью.');
