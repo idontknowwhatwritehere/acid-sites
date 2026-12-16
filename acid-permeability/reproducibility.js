@@ -1,3 +1,27 @@
+function seriesMedian(values){
+  const v=values.filter(Number.isFinite).sort((a,b)=>a-b);
+  const mid=Math.floor(v.length/2);
+  return !v.length?null:v.length%2?v[mid]:(v[mid-1]+v[mid])/2;
+}
+let medianComparison=false;
+try{medianComparison=localStorage.getItem('acid-comparison-center')==='median'}catch{}
+function setupCenter(){
+  const controls=document.getElementById('center-controls');
+  if(!controls)return;
+  for(const button of controls.querySelectorAll('button')){
+    const median=button.dataset.center==='median';
+    button.setAttribute('aria-pressed',String(median===medianComparison));
+    button.onclick=()=>{
+      medianComparison=median;
+      try{localStorage.setItem('acid-comparison-center',median?'median':'mean')}catch{}
+      setupCenter();
+      el('mode-settings').open=false;
+      el('mode-settings-button').focus();
+      if(view==='comparison')refresh();
+    };
+  }
+}
+setupCenter();
 const defaultReproLimits={excellent:5,good:10,acceptable:15,low:20,within:20};
 const convergenceLabels=['Отличная','Хорошая','Удовлетворительная','Низкая','Неудовлетворительная'];
 // Квантили t(0,975) для 1–30 степеней свободы. При больших df — разложение по 1/df.
@@ -29,6 +53,10 @@ function showReproducibility(groups){
   const excluded=new Set(excludedFromRepro());
   const selectedGroups=selectedReproGroups(groups,excluded);
   const stats=reproducibilityStats(selectedGroups.map(({run})=>run.summary.mean));
+  const means=selectedGroups.map(({run})=>run.summary.mean);
+  const center=medianComparison?seriesMedian(means):stats.mean;
+  const mad=means.length>1?seriesMedian(means.map(p=>Math.abs(p-center))):null;
+  const spread=medianComparison?mad:stats.sd;
   const picker=el('repro-series');
   picker.replaceChildren(...groups.map(({index,run})=>{
     const label=node('label'), input=node('input');
@@ -53,16 +81,26 @@ function showReproducibility(groups){
   const meanSd=stats.sd===null?formulaValue(stats.mean,'см/с'):
     formulaValue(stats.mean)+' ± '+formulaValue(stats.sd,'см/с');
   const cv=fmt(stats.cv),convergence=convergenceRating(stats.cv,limits);
-  el('comparison-summary-value').textContent=meanSd;
+  const label=medianComparison?'Медиана P':'Итоговая P ± SD';
+  const result=medianComparison?formulaValue(center,'см/с'):meanSd;
+  el('comparison-summary-value').previousElementSibling.textContent=label;
+  el('comparison-summary-value').textContent=result;
+  const legend=el('repro-key').children;
+  legend[0].lastChild.textContent=medianComparison?' ± MAD':' ± межсерийное SD';
+  legend[0].hidden=spread===null;
+  legend[1].lastChild.textContent=medianComparison?' Медиана средних серий':' Общее среднее';
+  el('repro-deviations').parentElement.lastElementChild.textContent=medianComparison?
+    'Медиана рассчитана по средним P выбранных серий. При чётном числе серий берётся полусумма двух центральных значений. MAD — медиана абсолютных отклонений от медианы. CV и сходимость по-прежнему рассчитаны по среднему арифметическому и выборочному SD.':
+    'Серии имеют равный вес. Межсерийное SD выборочное, 95% ДИ среднего рассчитан по t-распределению Стьюдента. ДИ и межсерийное SD требуют хотя бы двух серий.';
   el('comparison-summary-cv').textContent=cv;
   el('comparison-summary-convergence').textContent=convergence;
   const ci=stats.ci?formulaValue(stats.ci[0])+' … '+formulaValue(stats.ci[1],'см/с'):'—';
   el('repro-stats').replaceChildren(...[
-    ['Серий в расчёте',stats.count],['Итоговая P ± SD',meanSd],['Межсерийный CV, %',cv],
-    ['95% ДИ',ci],['Сходимость',convergence,Number.isFinite(stats.cv)?(stats.cv<=limits.acceptable?'green':stats.cv<=limits.low?'amber':'red'):null]
+    ['Серий в расчёте',stats.count],[label,result],['Межсерийный CV, %',cv],
+    medianComparison?['MAD',formulaValue(mad,'см/с')]:['95% ДИ',ci],['Сходимость',convergence,Number.isFinite(stats.cv)?(stats.cv<=limits.acceptable?'green':stats.cv<=limits.low?'amber':'red'):null]
   ].map(([label,value,color])=>{const box=node('div');if(color)box.dataset.convergence=color;box.append(node('dt',label),node('dd',value));return box;}));
-  drawReproPlot(selectedGroups,stats);
-  drawReproDeviations(selectedGroups,stats.mean);
+  drawReproPlot(selectedGroups,{mean:center,sd:spread});
+  drawReproDeviations(selectedGroups,center);
   const extrapolated=selectedGroups.filter(({run})=>[...run.intervals.values()].some(p=>p.outside));
   const high=selectedGroups.filter(({run})=>run.summary.cv>limits.within);
   const extrapolation=el('repro-extrapolation'),highCV=el('repro-high-cv');
@@ -79,7 +117,7 @@ function drawReproDeviations(groups,mean){
   const table=node('table');table.className='comparison-series-table';
   table.setAttribute('aria-label','Отклонения средних проницаемостей серий');
   const header=table.createTHead().insertRow();
-  for(const label of ['Серия','Среднее P, см/с','Внутрисерийное SD, см/с','Отклонение, %']){
+  for(const label of ['Серия','Среднее P, см/с','Внутрисерийное SD, см/с',medianComparison?'От медианы, %':'От среднего, %']){
     const th=node('th',label);th.scope='col';header.append(th);
   }
   const body=table.createTBody();
@@ -107,7 +145,7 @@ function drawReproPlot(groups,stats){
   svg.classList.add('plot');
   svg.style.minWidth=Math.max(370,groups.length*48+80)+'px';
   svg.setAttribute('role','img');
-  svg.setAttribute('aria-label','Средние проницаемости серий, внутрисерийные планки SD и межсерийная полоса SD');
+  svg.setAttribute('aria-label',medianComparison?'Средние серий, медиана и полоса MAD':'Средние проницаемости серий, внутрисерийные планки SD и межсерийная полоса SD');
   const draw=(tag,attrs,text,parent=svg)=>{
     const element=document.createElementNS(ns,tag);
     for(const [key,value] of Object.entries(attrs))element.setAttribute(key,value);
