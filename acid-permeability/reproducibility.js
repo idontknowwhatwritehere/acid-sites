@@ -86,7 +86,7 @@ function renderMedianSteps(groups){
   if(left!==right)result.title='Расчёт выполнен до округления средних значений.';
   host.append(title,list,result);
 }
-function showReproducibility(groups,intervalMedian){
+function showReproducibility(groups){
   const limits=defaultReproLimits;
   const excluded=new Set(excludedFromRepro());
   const selectedGroups=selectedReproGroups(groups,excluded);
@@ -120,8 +120,8 @@ function showReproducibility(groups,intervalMedian){
   const meanSd=stats.sd===null?formulaValue(stats.mean,'см/с'):
     formulaValue(stats.mean)+' ± '+formulaValue(stats.sd,'см/с');
   const cv=fmt(stats.cv),convergence=convergenceRating(stats.cv,limits);
-  const label=medianComparison?'Медиана интервальных Pᵢ':'Итоговая P ± SD';
-  const result=medianComparison?formulaValue(intervalMedian,'см/с'):meanSd;
+  const label=medianComparison?'Медиана средних серий':'Итоговая P ± SD';
+  const result=medianComparison?formulaValue(center,'см/с'):meanSd;
   el('comparison-summary-value').previousElementSibling.textContent=label;
   el('comparison-summary-value').textContent=result;
   const legend=el('repro-key').children;

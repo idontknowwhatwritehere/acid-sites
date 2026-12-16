@@ -86,19 +86,20 @@ function showComparison(groups){
   });
   const points=lines.flatMap(line=>line.points);
   const excludedSeries=new Set(excludedFromRepro());
-  const samples=medianComparison?points.filter(p=>!excludedSeries.has(p.comparisonIndex)&&Number.isFinite(p.x)&&Number.isFinite(p.y)):[];
-  const values=samples.map(p=>p.y).sort((a,b)=>a-b);
-  const middle=Math.floor(values.length/2);
-  const median=seriesMedian(values);
+  const references=medianComparison?lines.flatMap(({series,points})=>{
+    const index=points[0].comparisonIndex;
+    if(excludedSeries.has(index))return [];
+    const values=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)).map(p=>p.y);
+    const median=seriesMedian(values);
+    return Number.isFinite(median)?[{index,value:median,count:values.length,color:series.color,
+      label:'Серия '+(index+1)+': медиана '+formulaValue(median,'см/с')}]:[];
+  }):[];
   const details=el('interval-median-details');
   details.hidden=!medianComparison;
-  details.textContent=!values.length?'Нет подходящих интервалов в выбранных сериях.':
-    'n = '+values.length+' · '+(values.length%2?'Центральная точка: '+formulaValue(values[middle],'см/с'):
-      'Две центральные точки: '+formulaValue(values[middle-1],'см/с')+' и '+formulaValue(values[middle],'см/с')+'; берём их полусумму.')+
-    ' Точки невыбранных серий видны, но не входят в медиану.';
-  const reference=Number.isFinite(median)?{value:median,label:'Медиана Pᵢ = '+formulaValue(median,'см/с')}:null;
+  details.textContent=!references.length?'Нет подходящих интервалов в выбранных сериях.':
+    references.map(ref=>ref.label+' (n = '+ref.count+')').join(' · ');
   renderHexPlot(plot,{
-    points,reference,series:lines.map(line=>line.series),xlabel:permeabilityTimeLabel(selectedGradientMode),
+    points,references,series:lines.map(line=>line.series),xlabel:permeabilityTimeLabel(selectedGradientMode),
     onSelect:point=>{
       comparisonSelection={index:point.comparisonIndex,row:point.i};
       showComparisonPoint(groups);
@@ -107,7 +108,7 @@ function showComparison(groups){
   },'P, см/с');
   el('comparison-tables').replaceChildren(...groups.map(({index,run})=>comparisonTable(index,run)));
   showComparisonPoint(groups);
-  showReproducibility(groups,median);
+  showReproducibility(groups);
 }
 function comparisonTable(index,run){
   const section=node('section');section.className='comparison-series';section.dataset.index=index;

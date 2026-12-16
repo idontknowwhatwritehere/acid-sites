@@ -68,7 +68,7 @@ function showHexPlot(cal,run,isCal){
   section.append(node('h2','Измерения и перенос'),grid);
   other.append(section);
 }
-function renderHexPlot(host,{points,line,reference,xlabel,series=[],onSelect=point=>choose(point.i)},ylabel){
+function renderHexPlot(host,{points,line,references=[],xlabel,series=[],onSelect=point=>choose(point.i)},ylabel){
   const valid=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
   if(!valid.length){const p=node('p','Недостаточно пригодных точек для этого графика.');p.className='plot-empty';host.append(p);return;}
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
@@ -97,10 +97,11 @@ function renderHexPlot(host,{points,line,reference,xlabel,series=[],onSelect=poi
     if(samples.length>1)draw('polyline',{points:samples.map(p=>x(p.x)+','+y(p.y)).join(' '),
       fill:'none',stroke:item.color,'stroke-width':2,'stroke-dasharray':item.dash});
   }
-  if(reference){
-    const cy=y(reference.value);
-    draw('line',{x1:103,x2:650,y1:cy,y2:cy,stroke:'#171c29','stroke-width':3,'stroke-dasharray':'9 5','data-median-value':reference.value});
-    draw('text',{x:646,y:cy<42?cy+19:cy-7,'text-anchor':'end',style:'font-weight:750;paint-order:stroke;stroke:white;stroke-width:4px;stroke-linejoin:round'},reference.label);
+  for(const ref of references){
+    const cy=y(ref.value);
+    const medianLine=draw('line',{x1:103,x2:650,y1:cy,y2:cy,stroke:ref.color,'stroke-width':3,
+      'stroke-dasharray':'9 5','data-median-value':ref.value,'data-series-index':ref.index});
+    const tip=document.createElementNS(ns,'title');tip.textContent=ref.label;medianLine.append(tip);
   }
   for(const p of valid){
     const label=[p.i===undefined?'':('Строка '+(p.i+1)),p.span,p.series?.label,xlabel+' '+plotNumber(p.x),ylabel+' '+plotNumber(p.y),p.outside?'Экстраполяция':''].filter(Boolean).join(' · ');
@@ -124,6 +125,12 @@ function renderHexPlot(host,{points,line,reference,xlabel,series=[],onSelect=poi
       mark.className='line';mark.style.borderTop='2px '+(item.dash?'dashed':'solid')+' '+item.color;
       mark.style.background='transparent';mark.setAttribute('aria-hidden','true');
       entry.append(mark,' '+item.label);legend.append(entry);
+    }
+    for(const ref of references){
+      const entry=node('span'),mark=node('i');
+      mark.className='line';mark.style.borderTop='3px dashed '+ref.color;
+      mark.style.background='transparent';mark.setAttribute('aria-hidden','true');
+      entry.append(mark,' '+ref.label);legend.append(entry);
     }
     host.after(legend);
   }
