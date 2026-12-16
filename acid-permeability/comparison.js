@@ -86,16 +86,18 @@ function showComparison(groups){
   });
   const points=lines.flatMap(line=>line.points);
   const excludedSeries=new Set(excludedFromRepro());
-  const references=medianComparison?lines.flatMap(({series,points})=>{
+  const references=lines.flatMap(({series,points})=>{
     const index=points[0].comparisonIndex;
     if(excludedSeries.has(index))return [];
     const values=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)).map(p=>p.y);
-    const median=seriesMedian(values);
-    return Number.isFinite(median)?[{index,value:median,count:values.length,color:series.color,
-      label:'Серия '+(index+1)+': медиана '+formulaValue(median,'см/с')}]:[];
-  }):[];
+    if(!values.length)return [];
+    const center=medianComparison?seriesMedian(values):values.reduce((sum,value)=>sum+value,0)/values.length;
+    const statistic=medianComparison?'медиана':'среднее арифметическое';
+    return Number.isFinite(center)?[{index,value:center,count:values.length,color:series.color,
+      label:'Серия '+(index+1)+': '+statistic+' '+formulaValue(center,'см/с')}]:[];
+  });
   const details=el('interval-median-details');
-  details.hidden=!medianComparison;
+  details.hidden=false;
   details.textContent=!references.length?'Нет подходящих интервалов в выбранных сериях.':
     references.map(ref=>ref.label+' (n = '+ref.count+')').join(' · ');
   renderHexPlot(plot,{
