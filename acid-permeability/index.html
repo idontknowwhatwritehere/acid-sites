@@ -30,8 +30,9 @@
 .mode-settings>summary::-webkit-details-marker{display:none}
 .mode-settings>summary:focus-visible{outline:2px solid #a4e8d9;outline-offset:3px}
 .mode-settings[open]>summary{background:#b7e3d9}
-.gradient-control{position:absolute;z-index:9;inset-inline-end:0;top:calc(100% + 7px);width:min(285px,calc(100vw - 30px));
+.gradient-control{max-height:70vh;overflow:auto;position:absolute;z-index:9;inset-inline-end:0;top:calc(100% + 7px);width:min(285px,calc(100vw - 30px));
   border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--paper);color:var(--ink);box-shadow:0 6px 24px #102a4060}
+.top:not(:has(#compare-view[aria-pressed="true"])) #center-controls{display:none}
 .gradient-modes{display:grid;gap:6px}
 .gradient-modes button{text-align:left;white-space:normal}
 .gradient-modes button[aria-pressed=true]{background:var(--active);color:#fff}
@@ -157,6 +158,14 @@
 <div class="gradient-control">
 <div class="gradient-modes" id="gradient-modes" role="group" aria-label="Режим расчёта проницаемости"></div>
 <p class="gradient-description" id="gradient-description" aria-live="polite"></p>
+<div class="settings-sync" id="center-controls">
+<strong>Итоговая P по сериям</strong>
+<div class="gradient-modes" role="group" aria-label="Итоговая P по сериям" style="margin-top:6px">
+<button class="action" type="button" data-center="mean">Среднее арифметическое</button>
+<button class="action" type="button" data-center="median">Медиана</button>
+</div>
+<p class="gradient-description">По средним значениям выбранных серий.</p>
+</div>
 <div class="settings-sync">
 <button class="action" id="sync" type="button">Подтянуть калибровки</button>
 <p class="gradient-description" id="sync-status" role="status"></p>
@@ -254,4 +263,4 @@
 <p>Первый столбец — минуты, второй — мкСм/см. Вставка заменяет строки выбранной серии. Можно включить строку заголовков.</p><p id="paste-error" role="alert"></p>
 <div class="dialog-actions"><button type="button" class="action secondary" id="paste-cancel">Отмена</button><button type="submit" class="action">Заменить таблицу</button></div></form></dialog>
 <div class="formula-tooltip" id="formula-tooltip" role="tooltip" hidden></div>
-<script src="data.js"></script><script src="model.js"></script><script src="formulas.js"></script><script src="plots.js"></script><script src="comparison.js"></script><script src="reproducibility.js"></script><script src="excel-workbook.js"></script><script src="excel-export.js"></script><script src="../acid-sync.js?v=1"></script><script src="app.js?v=cloud1"></script></body></html>
+<script src="data.js"></script><script src="model.js"></script><script src="formulas.js?v=receiver2"></script><script src="plots.js"></script><script src="comparison.js"></script><script src="reproducibility.js?v=median2"></script><script src="excel-workbook.js"></script><script src="excel-export.js"></script><script src="../acid-sync.js?v=1"></script><script src="app.js?v=cloud1"></script></body></html>
