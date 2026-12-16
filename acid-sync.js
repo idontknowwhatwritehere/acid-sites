@@ -14,7 +14,15 @@ function startAcidSync(section,read,apply,legacy){
  const input=dialog.querySelector('input'),[cancel,enter]=dialog.querySelectorAll('button'),error=dialog.querySelector('[role=alert]');
  let token='',doc,sha,base,busy=false,dirty=false,timer,conflict=false;
  const say=t=>status.textContent=t;
- const ready=()=>say(token?'Все изменения сохранены · GitHub':'Общие данные · Только просмотр');
+ const pointSelector='input[type=checkbox]:is([aria-label^="Учитывать интервал"],[aria-label^="Учитывать точку"],[aria-label^="Использовать стандарт"],#repro-series input)';
+ const reset=document.createElement('button');
+ reset.type='button';reset.hidden=true;reset.textContent='Сбросить выбор';
+ bar.insertBefore(reset,refresh);
+ const ready=()=>say(token?'Все изменения сохранены · GitHub':reset.hidden?'Точки можно выбирать без входа':'Выбор действует только в этой вкладке');
+ reset.onclick=()=>{if(!token&&doc){apply(structuredClone(doc));reset.hidden=true;lock();ready()}};
+ document.addEventListener('change',e=>{
+   if(!token&&e.target.matches(pointSelector)){reset.hidden=false;ready()}
+ },true);
  const request=async(url,key,opts={})=>{
    const res=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(18000),...opts,headers:{Accept:'application/vnd.github+json',...(key?{Authorization:'Bearer '+key}:{}),...opts.headers}});
    if(!res.ok)throw Error(String(res.status));
@@ -29,6 +37,7 @@ function startAcidSync(section,read,apply,legacy){
  function lock(){
    const selector='input:not(dialog input):not(#probe),#color-dialog button[type=submit],#add,#add-series,#paste,#add-acid,#add-row,#reset,#save-sheet,.remove-row,[aria-label^="Удалить строку"],#delete-acid,#reset-color,#tab-color,#cancel-color + button';
    for(const e of document.querySelectorAll(selector)){
+     if(!token&&e.matches(pointSelector))continue;
      if(!token&&!e.disabled){e.disabled=true;e.dataset.cloudLock='1'}
      else if(token&&e.dataset.cloudLock){e.disabled=false;delete e.dataset.cloudLock}
    }
@@ -39,7 +48,7 @@ function startAcidSync(section,read,apply,legacy){
  new MutationObserver(lock).observe(document.body,{subtree:true,childList:true});
  function install({value,hash}){
    if(hash!==sha&&(!doc||value.version>=doc.version)){
-     apply(structuredClone(value));
+     apply(structuredClone(value));reset.hidden=true;
      doc=value;sha=hash;base=JSON.stringify(read());
      try{localStorage.setItem('acid-public-cache-v1',JSON.stringify(value))}catch{}
    }
@@ -103,6 +112,10 @@ function startAcidSync(section,read,apply,legacy){
      if(user.login.toLowerCase()!==owner)throw Error('owner');
      const data=await get(key);
      if(!dialog.open)return;
+     if(!reset.hidden){
+       if(!confirm('При входе загрузится общий выбор точек. Продолжить?'))return;
+       sha=null;
+     }
      install(data);token=key;dialog.close();lock();say('Владелец · Автосохранение включено');
    }catch{error.textContent='Не удалось войти. Проверь владельца, токен и доступ к acid-sites.'}
    finally{busy=false;enter.disabled=false}
