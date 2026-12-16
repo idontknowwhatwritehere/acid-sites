@@ -406,8 +406,8 @@ function importCalibrations(seed,sourceIons,mode){
 }
 
 function experimentSnapshot(data){
-  const {edits={},params={},excluded={},seriesParams={},deleted={},carriers={}}=data;
-  return {edits,params,excluded,seriesParams,deleted,carriers};
+  const {edits={},params={},excluded={},seriesParams={},deleted={},reproExcluded={},carriers={}}=data;
+  return {edits,params,excluded,seriesParams,deleted,reproExcluded,carriers};
 }
 function loadSharedExperiment(db){
   const c=db.calibration;
