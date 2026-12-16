@@ -50,16 +50,16 @@
 @media(max-width:780px){.top .hex-nav{order:3;width:100%}.top .hex-nav button{white-space:normal}}
 @media(max-width:540px){.header-layers{padding-inline:11px}.header-layer{grid-template-columns:4.9rem minmax(0,1fr)}}
 .hex-sheet thead .column-with-unit{white-space:normal;overflow-wrap:anywhere}
-.workspace:has(.hex-sheet.has-intervals){--interval-table-width:56.5rem;display:flex;flex-wrap:wrap}
-.workspace:has(.hex-sheet[data-mode="linear"]){--interval-table-width:51.5rem}
-.workspace:has(.hex-sheet[data-mode="direct"]){--interval-table-width:44.5rem}
+.workspace:has(.hex-sheet.has-intervals){--interval-table-width:66.5rem;display:flex;flex-wrap:wrap}
+.workspace:has(.hex-sheet[data-mode="linear"]){--interval-table-width:61.5rem}
+.workspace:has(.hex-sheet[data-mode="direct"]){--interval-table-width:54.5rem}
 .workspace:has(.hex-sheet.has-intervals)>:first-child{flex:1.35 1 calc(var(--interval-table-width) + 2px);max-width:100%}
 .workspace:has(.hex-sheet.has-intervals)>.plot-card{flex:1 1 24rem;max-width:100%}
 .hex-sheet.has-intervals{min-width:var(--interval-table-width)}
 .has-intervals thead th:nth-child(1){width:3.25rem}
 .has-intervals thead th:nth-child(2){width:3.5rem}
 .has-intervals thead th:nth-child(3),
-.has-intervals thead th:is([data-column="receiver"],[data-column="donor"],[data-column="receiverDelta"]){width:5rem}
+.has-intervals thead th:is([data-column="corrected"],[data-column="hydrogen"],[data-column="receiver"],[data-column="donor"],[data-column="receiverDelta"]){width:5rem}
 .has-intervals thead th[data-column="delta"]{width:4.25rem}
 .has-intervals thead th:is([data-column="gradient"],[data-column="flux"]){width:7rem}
 .has-intervals thead th[data-column="permeability"]{width:7.5rem}
@@ -275,4 +275,4 @@
 <p>Первый столбец — минуты, второй — мкСм/см. Вставка заменяет строки выбранной серии. Можно включить строку заголовков.</p><p id="paste-error" role="alert"></p>
 <div class="dialog-actions"><button type="button" class="action secondary" id="paste-cancel">Отмена</button><button type="submit" class="action">Заменить таблицу</button></div></form></dialog>
 <div class="formula-tooltip" id="formula-tooltip" role="tooltip" hidden></div>
-<script src="data.js"></script><script src="model.js"></script><script src="formulas.js?v=receiver2"></script><script src="plots.js?v=seriesmedian1"></script><script src="comparison.js?v=seriesmean1"></script><script src="reproducibility.js?v=seriesmedian1"></script><script src="excel-workbook.js"></script><script src="excel-export.js"></script><script src="../acid-sync.js?v=guest2"></script><script src="app.js?v=guest2"></script></body></html>
+<script src="data.js"></script><script src="model.js"></script><script src="formulas.js?v=receiver3"></script><script src="plots.js?v=seriesmedian1"></script><script src="comparison.js?v=seriesmean1"></script><script src="reproducibility.js?v=seriesmedian1"></script><script src="excel-workbook.js"></script><script src="excel-export.js"></script><script src="../acid-sync.js?v=guest2"></script><script src="app.js?v=receiver3"></script></body></html>
