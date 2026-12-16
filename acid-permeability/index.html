@@ -100,6 +100,16 @@
 .hex-sheet tr[data-outside=true][data-selected=true] td{background:#fff0d6}
 .comparison-series-table tr[data-selected=true] th[scope=row],.hex-sheet tr[data-selected=true] th[scope=row]{
   box-shadow:inset 4px 0 #4a729c,inset 0 2px #4a729c,inset 0 -2px #4a729c}
+#median-steps{margin:12px 15px 16px;padding:12px 0;border-block:1px solid var(--line);font-size:.91rem;font-variant-numeric:tabular-nums}
+.median-heading,.median-result{display:flex;align-items:baseline;gap:6px 16px;flex-wrap:wrap}
+.median-heading span,.median-result span{color:var(--muted)}
+#median-steps ol{list-style:none;padding:0;display:flex;gap:8px;overflow-x:auto;margin:10px 0}
+#median-steps li{flex:0 0 auto;min-width:100px;padding:7px 14px;border:1px solid var(--line);border-radius:8px}
+#median-steps li span{display:flex;align-items:center;gap:6px;font-size:.81rem}
+#median-steps li i{width:9px;height:9px;border-radius:50%}
+#median-steps li b{display:block;font-size:1.04rem;margin-top:3px}
+#median-steps li[data-middle=true]{background:#dcf6ef;color:#075b50;border-color:#087c71}
+.median-result strong{color:var(--active);overflow-wrap:anywhere}
 .comparison-summary{display:flex;flex-wrap:wrap;gap:8px 20px;width:fit-content;margin:0 15px 8px;padding:8px 12px;border:1px solid #9eb5cc;border-radius:6px;background:#f0f5fa}
 .comparison-summary dt{font-size:.875rem;font-weight:650}
 .comparison-summary dd{margin:3px 0 0;font-variant-numeric:tabular-nums;font-weight:710}
@@ -222,6 +232,7 @@
 <div><dt>Межсерийный CV, %</dt><dd id="comparison-summary-cv"></dd></div>
 <div><dt>Сходимость</dt><dd id="comparison-summary-convergence"></dd></div>
 </dl>
+<section id="median-steps" aria-label="Расчёт медианы" aria-live="polite" hidden></section>
 <div id="comparison-plot" class="plot-wrap"></div>
 <p id="comparison-point" class="hex-foot" aria-live="polite"></p>
 <div id="comparison-tables"></div>
@@ -263,4 +274,4 @@
 <p>Первый столбец — минуты, второй — мкСм/см. Вставка заменяет строки выбранной серии. Можно включить строку заголовков.</p><p id="paste-error" role="alert"></p>
 <div class="dialog-actions"><button type="button" class="action secondary" id="paste-cancel">Отмена</button><button type="submit" class="action">Заменить таблицу</button></div></form></dialog>
 <div class="formula-tooltip" id="formula-tooltip" role="tooltip" hidden></div>
-<script src="data.js"></script><script src="model.js"></script><script src="formulas.js?v=receiver2"></script><script src="plots.js"></script><script src="comparison.js"></script><script src="reproducibility.js?v=median2"></script><script src="excel-workbook.js"></script><script src="excel-export.js"></script><script src="../acid-sync.js?v=1"></script><script src="app.js?v=cloud1"></script></body></html>
+<script src="data.js"></script><script src="model.js"></script><script src="formulas.js?v=receiver2"></script><script src="plots.js"></script><script src="comparison.js"></script><script src="reproducibility.js?v=median3"></script><script src="excel-workbook.js"></script><script src="excel-export.js"></script><script src="../acid-sync.js?v=1"></script><script src="app.js?v=cloud1"></script></body></html>
