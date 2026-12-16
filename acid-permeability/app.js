@@ -14,6 +14,8 @@ try {const saved=JSON.parse(localStorage.getItem(key));if(saved)state=saved;} ca
 state.edits=Object.assign(Object.create(null),state.edits);
 state.params=Object.assign(Object.create(null),state.params);
 state.excluded=Object.assign(Object.create(null),state.excluded);
+const legacyExperiment=JSON.parse(JSON.stringify(state));
+try{Object.assign(state,JSON.parse(localStorage.getItem(key+'-navigation')||'{}'))}catch{}
 let carrier=carriers.includes(state.carrier)?state.carrier:originalCarrier;
 let acids=[],acid=state.acid,series=state.series??0,selected=null,
   view=['calibration','comparison'].includes(state.view)?state.view:'permeability';
@@ -23,7 +25,7 @@ function carrierData(name){
 }
 function save(){
   Object.assign(state,{acid,series,view,carrier});
-  try {localStorage.setItem(key,JSON.stringify(state));}
+  try {localStorage.setItem(key+'-navigation',JSON.stringify({acid,series,view,carrier}));}
   catch {el('sync-status').textContent='Браузер не смог сохранить изменения.';}
 }
 let selectedGradientMode='direct';
@@ -277,7 +279,7 @@ function refresh(){
   current={cal,run};
   const comparison=paintHeaderTabs(cal);
   current.comparison=comparison;
-  el('sync-status').textContent=state.sync?'Калибровки с GitHub Pages получены '+new Date(state.sync.at).toLocaleString('ru-RU')+'.':'Исходные калибровки i‑BuBn. Чтобы учесть правки из своего браузера, подтяни калибровки.';
+  el('sync-status').textContent=state.sync?'Калибровки из общей базы получены '+new Date(state.sync.at).toLocaleString('ru-RU')+'.':'Исходные калибровки i‑BuBn. Чтобы учесть правки из своего браузера, подтяни калибровки.';
   if(view==='comparison'){showComparison(comparison);return;}
   selected??=isCal?0:(run.intervals.values().next().value?.i??0);
   el('formula-row-control').hidden=isCal;
@@ -378,12 +380,11 @@ el('paste-form').onsubmit=e=>{
   saveExcludedRows([]);
   selected=null;save();el('paste-dialog').close();mount();
 };
-function importCalibrations(seed,sourceIons){
+function importCalibrations(seed,sourceIons,mode){
   const storageKey='ibu-bn-calibration-v1';
   const instrumentFactor = 1.048729;
   const instrumentKey = 'ibu-bn-instrument-correction-cancelled-v1';
-  let instrumentCorrectionCancelled = false;
-  try { instrumentCorrectionCancelled = localStorage.getItem(instrumentKey)==='true'; } catch {}
+  const instrumentCorrectionCancelled=mode.cancelled;
   const tenthsReading = new Intl.NumberFormat('en-US',{maximumFractionDigits:1,useGrouping:false});
   const wholeReading = new Intl.NumberFormat('en-US',{maximumFractionDigits:0,useGrouping:false});
   function instrumentReading(value,alreadyCorrected=false) {
@@ -397,60 +398,25 @@ function importCalibrations(seed,sourceIons){
     return Number((Math.abs(value)<100?tenthsReading:wholeReading).format(value));
   }
   const records = Object.assign(Object.create(null),structuredClone(seed));
-  let stored = {};
-  try { stored = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch {}
-  for (const [name,candidate] of Object.entries(stored)) {
-    if (!candidate || !Array.isArray(candidate.rows) ||
-        (Object.hasOwn(seed,name) && candidate.rowsDeleted!==true && candidate.rows.length<(name==='Адипиновая'?9:seed[name].rows.length)) ||
-        !candidate.rows.every(row=>Array.isArray(row)&&row.length===2) ||
-        !Array.isArray(candidate.pka) || candidate.pka.length<1 || candidate.pka.length>3) continue;
-  
-    if(name==='Адипиновая'&&!Array.isArray(candidate.instrumentReady)){
-      const adipic=seed[name];
-      candidate.instrumentReady=[];
-      const updated=adipic.rows.filter(([c])=>c>=0.001);
-      for(const row of updated){
-        const existing=candidate.rows.findIndex(([c])=>parseNumber(c)===row[0]);
-        const index=existing<0?candidate.rows.length:existing;
-        candidate.rows[index]=[...row];
-        const seedIndex=adipic.rows.indexOf(row);
-        if(adipic.instrumentReady.includes(seedIndex))candidate.instrumentReady.push(index);
-      }
-    }
-    if(name==='Глутаровая' && candidate.pka.length===2 && Number(String(candidate.pka[1]).replace(',','.'))===5.27) candidate.pka[1]=5.42;
-    records[name]=candidate;
-  }
   for(const [name,r] of Object.entries(records)){
     r.rows=r.rows.map(([c,value],i)=>[c,instrumentReading(parseNumber(value),r.instrumentReady?.includes(i))??'']);
     r.lambda=r.pka.map((_,i)=>r.lambda?.[i]??sourceIons[name]?.[i]?.[1]??'');
   }
-  let mode={};
-  try {mode=JSON.parse(localStorage.getItem('ibu-bn-model-v1'))||{};} catch {}
   return {records,water:mode.water===true,ions:mode.ions===true,at:Date.now()};
 }
-async function refreshCalibrations(){
-  const button=el('sync');
-  if(button.disabled)return;
-  button.disabled=true;
-  el('sync-status').textContent='Загружаю калибровки…';
-  try {
-    const response=await fetch('../acid-calibration/',{cache:'no-store',signal:AbortSignal.timeout(15000)});
-    if(!response.ok)throw Error(response.status);
-    const page=new DOMParser().parseFromString(await response.text(),'text/html');
-    const data=id=>JSON.parse(page.getElementById(id).textContent);
-    const seed=data('seed');
-    if(!Object.keys(defaults).every(name=>Array.isArray(seed[name]?.rows)&&Array.isArray(seed[name]?.pka)))throw Error('Incomplete calibration data');
-    const next=importCalibrations(seed,data('ion-data').ions);
-    const previous=state.sync;
-    state.sync=next;
-    try {mount();} catch(error){state.sync=previous;mount();throw error;}
-    save();
-  } catch(error){
-    console.error(error);
-    el('sync-status').textContent='Не удалось обновить калибровки. Используются '+(state.sync?'последние сохранённые':'исходные')+' данные.';
-  } finally {button.disabled=false;}
+
+function experimentSnapshot(data){
+  const {edits={},params={},excluded={},seriesParams={},deleted={},carriers={}}=data;
+  return {edits,params,excluded,seriesParams,deleted,carriers};
 }
-el('sync').onclick=refreshCalibrations;
+function loadSharedExperiment(db){
+  const c=db.calibration;
+  state={...experimentSnapshot(db.permeability),sync:importCalibrations(c.records,ionData.ions,c)};
+  selected=null;
+  mount();
+}
 initExcelExport();
 mount();
-refreshCalibrations();
+const legacyData=experimentSnapshot(legacyExperiment);
+const hasLocal=Object.values(legacyData).some(obj=>Object.values(obj).some(v=>v&&Object.keys(v).length));
+el('sync').onclick=startAcidSync('permeability',()=>experimentSnapshot(state),loadSharedExperiment,hasLocal?legacyData:null);
