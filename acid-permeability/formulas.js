@@ -62,7 +62,7 @@ function renderFormulas(cal,run,row,isCal){
       const scale=term('1000','перевод в ммоль/л',1000,'','В одном ммоль содержится 1000 мкмоль.');
       cards.push(['Средний заряд кислотного остатка',[charge,'=',num,'/',den]]);
       if(cal.water)cards.push(['Автопротолиз воды',[oh,'=',term('Kᵥ','ионное произведение воды',WATER.kw,'(мкмоль/л)²','При 25 °C в выбранных единицах.'),'/',h]]);
-      cards.push(['Концентрация приёмника из [H⁺]',[back,'=',...(cal.water?['(',h,'−',oh,')']:[h]),'/',charge,'/',scale]]);
+      cards.push(['Концентрация приёмника из [H⁺]',[back,'=',...(cal.water?['(',h,'−',oh,')']:[h]),'×',den,'/',num,'/',scale]]);
     }
     if(isCal)renderSteps(number,[['Исходный стандарт',[c,raw,blank]],['Расчёт оси X',[h,charge,x]],['Калибровочная прямая',[signal,a,b]]]);
   }
