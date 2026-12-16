@@ -19,8 +19,8 @@ function renderFormulas(cal,run,row,isCal){
   const detailed=run.mode==='exponential';
   const cards=[];
   const back=term('Cп','концентрация приёмника',millimolar(row?.receiver),'ммоль/л','Концентрация кислоты из обратной калибровки с учётом диссоциации.',selectedColumn('receiver'));
-  if(isCal||detailed){
-    const calSource=state.sync?'Снимок i‑BuBn от '+new Date(state.sync.at).toLocaleString('ru-RU')+'.':'Исходные стандарты i‑BuBn.';
+  {
+    const calSource=state.sync?'Калибровка от '+new Date(state.sync.at).toLocaleString('ru-RU')+'.':'Исходные стандарты i‑BuBn.';
     const raw=term('κ','показание прибора',row?.raw,'мкСм/см','Строка '+number+' таблицы, столбец κ.',cell(2));
     const blank=term('κ₀','фон воды',cal.blank,'мкСм/см',calSource+' Настройка «Фон воды» для '+acid+'.');
     const signal=term('κ − κ₀','сигнал с поправкой',Number.isFinite(row?.raw)?row.raw-cal.blank:null,'мкСм/см','Из измеренной проводимости вычитается фон воды.');
@@ -30,26 +30,39 @@ function renderFormulas(cal,run,row,isCal){
       cal.lambdas?'Расчётная проводимость по сумме вкладов ионов.':'Расчётная концентрация H⁺ из равновесия диссоциации.');
     const fitted=term('ŷ','сигнал по прямой',cal.line&&Number.isFinite(x.value)?cal.line.a*x.value+cal.line.b:null,
       'мкСм/см','Сигнал с поправкой на фон, предсказанный калибровочной прямой.');
-    cards.push(
+    if(isCal||detailed)cards.push(
       ['Поправка на фон',[signal,'=',raw,'−',blank]],
       ['Калибровочная прямая',[fitted,'=',a,'×',x,'+',b]]
     );
-    if(!isCal)cards.push(['Обратная калибровка',[x,'= (',signal,'−',b,') /',a]]);
+
     const h=term('[H⁺]','ионы водорода',isCal?row?.h:row?.back?.h,'мкмоль/л',
-      cal.lambdas?'Найдено численно по проводимости и балансу зарядов.':'В опыте равно X из обратной калибровки.');
+      cal.lambdas?'Найдено численно по проводимости и балансу зарядов.':'Из измеренной κ вычитаем фон κ₀ и свободный член b, затем делим на наклон a.');
     const c=isCal?term('C','концентрация стандарта',row?.c,'М',calSource+' Строка '+number+' таблицы стандартов.',cell(1)):back;
     const concentrationMicro=term(isCal?'Cµ':'Cп,µ','кислота в мкмоль/л',Number.isFinite(c.value)?c.value*(isCal?1e6:1000):null,'мкмоль/л',isCal?'Концентрация в моль/л умножается на 10⁶.':'Концентрация в ммоль/л умножается на 1000.');
     const charge=term('q','средний заряд анионов',
       h.value>0&&cal.k?species(h.value,cal.k).charge:null,'',
       'q = α₁ + 2α₂ + 3α₃. Доли форм заданы константами диссоциации. K₁, K₂, K₃: '+(cal.k?.map(k=>formulaValue(k,'мкмоль/л')).join(', ')??'—')+'.');
     const oh=term('[OH⁻]','гидроксид-ионы',h.value>0?WATER.kw/h.value:null,'мкмоль/л','Автопротолиз воды: Kᵥ/[H⁺]. В этой шкале Kᵥ = 0,01 (мкмоль/л)².');
-    cards.push(['Баланс зарядов',[h,'=',concentrationMicro,'×',charge,...(cal.water?['+',oh]:[])]]);
+    if(isCal)cards.push(['Баланс зарядов',[h,'=',concentrationMicro,'×',charge,...(cal.water?['+',oh]:[])]]);
+    if(!isCal){
+      cards.push([cal.lambdas?'Обратная калибровка':'[H⁺] по калибровке',
+        [cal.lambdas?x:h,'= (',raw,'−',blank,'−',b,') /',a]]);
+    }
     if(cal.lambdas){
       const ions=h.value>0&&c.value>0?ionicConductivity(h.value,isCal?c.value:row.receiver,species(h.value,cal.k),cal.water,cal.lambdas):null;
       const conductance=term('Σλᵢcᵢ','сумма вкладов ионов',ions?(ions.value+ions.pure)*1000:null,'','Ионные проводимости λᵢ и рассчитанные концентрации cᵢ. λ° анионов: '+cal.lambdas.map(v=>fmt(v)).join(', ')+' См·см²/моль.');
       const conversion=term('1000','перевод единиц',1000,'','Множитель переводит произведение λᵢcᵢ в мкСм/см при cᵢ в мкмоль/л.');
       const pure=term('κводы','расчётный вклад воды',(WATER.h+WATER.oh)*Math.sqrt(WATER.kw)/1000,'мкСм/см','Проводимость чистой воды в модели автопротолиза.');
       cards.push(['Проводимость по ионам',[x,'=',conductance,'/',conversion,...(cal.water?['−',pure]:[])]]);
+    }
+    if(!isCal){
+      if(cal.lambdas)cards.push(['[H⁺] по ионной проводимости',[x,'→',h]]);
+      const num=term('N(h)','числитель',row?.back?.num,'','K₁h² + 2K₁K₂h + 3K₁K₂K₃. Здесь h = [H⁺], концентрации и константы в мкмоль/л.');
+      const den=term('D(h)','знаменатель',row?.back?.den,'','h³ + K₁h² + K₁K₂h + K₁K₂K₃. Для отсутствующих ступеней K = 0.');
+      const scale=term('1000','перевод в ммоль/л',1000,'','В одном ммоль содержится 1000 мкмоль.');
+      cards.push(['Средний заряд кислотного остатка',[charge,'=',num,'/',den]]);
+      if(cal.water)cards.push(['Автопротолиз воды',[oh,'=',term('Kᵥ','ионное произведение воды',WATER.kw,'(мкмоль/л)²','При 25 °C в выбранных единицах.'),'/',h]]);
+      cards.push(['Концентрация приёмника из [H⁺]',[back,'=',...(cal.water?['(',h,'−',oh,')']:[h]),'/',charge,'/',scale]]);
     }
     if(isCal)renderSteps(number,[['Исходный стандарт',[c,raw,blank]],['Расчёт оси X',[h,charge,x]],['Калибровочная прямая',[signal,a,b]]]);
   }
@@ -105,7 +118,7 @@ function renderFormulas(cal,run,row,isCal){
         ['Разность концентраций',[delta,'=',donor,'−',back]]
       );
     }
-    cards.unshift(...intervalCards);
+    cards.push(...intervalCards);
   }
   const previous=pinnedFormula;
   let matched=false;
