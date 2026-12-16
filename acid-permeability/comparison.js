@@ -84,8 +84,21 @@ function showComparison(groups){
     const points=Array.from(run.intervals.values(),p=>({...p,y:p.p,series,comparisonIndex:index}));
     return {series,points};
   });
+  const points=lines.flatMap(line=>line.points);
+  const excludedSeries=new Set(excludedFromRepro());
+  const samples=medianComparison?points.filter(p=>!excludedSeries.has(p.comparisonIndex)&&Number.isFinite(p.x)&&Number.isFinite(p.y)):[];
+  const values=samples.map(p=>p.y).sort((a,b)=>a-b);
+  const middle=Math.floor(values.length/2);
+  const median=seriesMedian(values);
+  const details=el('interval-median-details');
+  details.hidden=!medianComparison;
+  details.textContent=!values.length?'Нет подходящих интервалов в выбранных сериях.':
+    'n = '+values.length+' · '+(values.length%2?'Центральная точка: '+formulaValue(values[middle],'см/с'):
+      'Две центральные точки: '+formulaValue(values[middle-1],'см/с')+' и '+formulaValue(values[middle],'см/с')+'; берём их полусумму.')+
+    ' Точки невыбранных серий видны, но не входят в медиану.';
+  const reference=Number.isFinite(median)?{value:median,label:'Медиана Pᵢ = '+formulaValue(median,'см/с')}:null;
   renderHexPlot(plot,{
-    points:lines.flatMap(line=>line.points),series:lines.map(line=>line.series),xlabel:permeabilityTimeLabel(selectedGradientMode),
+    points,reference,series:lines.map(line=>line.series),xlabel:permeabilityTimeLabel(selectedGradientMode),
     onSelect:point=>{
       comparisonSelection={index:point.comparisonIndex,row:point.i};
       showComparisonPoint(groups);
@@ -94,7 +107,7 @@ function showComparison(groups){
   },'P, см/с');
   el('comparison-tables').replaceChildren(...groups.map(({index,run})=>comparisonTable(index,run)));
   showComparisonPoint(groups);
-  showReproducibility(groups);
+  showReproducibility(groups,median);
 }
 function comparisonTable(index,run){
   const section=node('section');section.className='comparison-series';section.dataset.index=index;

@@ -68,7 +68,7 @@ function showHexPlot(cal,run,isCal){
   section.append(node('h2','Измерения и перенос'),grid);
   other.append(section);
 }
-function renderHexPlot(host,{points,line,xlabel,series=[],onSelect=point=>choose(point.i)},ylabel){
+function renderHexPlot(host,{points,line,reference,xlabel,series=[],onSelect=point=>choose(point.i)},ylabel){
   const valid=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
   if(!valid.length){const p=node('p','Недостаточно пригодных точек для этого графика.');p.className='plot-empty';host.append(p);return;}
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
@@ -96,6 +96,11 @@ function renderHexPlot(host,{points,line,xlabel,series=[],onSelect=point=>choose
     const samples=valid.filter(p=>p.series===item).sort((a,b)=>a.x-b.x);
     if(samples.length>1)draw('polyline',{points:samples.map(p=>x(p.x)+','+y(p.y)).join(' '),
       fill:'none',stroke:item.color,'stroke-width':2,'stroke-dasharray':item.dash});
+  }
+  if(reference){
+    const cy=y(reference.value);
+    draw('line',{x1:103,x2:650,y1:cy,y2:cy,stroke:'#171c29','stroke-width':3,'stroke-dasharray':'9 5','data-median-value':reference.value});
+    draw('text',{x:646,y:cy<42?cy+19:cy-7,'text-anchor':'end',style:'font-weight:750;paint-order:stroke;stroke:white;stroke-width:4px;stroke-linejoin:round'},reference.label);
   }
   for(const p of valid){
     const label=[p.i===undefined?'':('Строка '+(p.i+1)),p.span,p.series?.label,xlabel+' '+plotNumber(p.x),ylabel+' '+plotNumber(p.y),p.outside?'Экстраполяция':''].filter(Boolean).join(' · ');
