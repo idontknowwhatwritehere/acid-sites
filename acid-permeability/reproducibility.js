@@ -48,11 +48,50 @@ function excludedFromRepro(name=carrier,acidName=acid){return carrierData(name).
 function selectedReproGroups(groups,excluded){
   return groups.filter(({index,run})=>!excluded.has(index)&&run.summary.count>0);
 }
+function renderMedianSteps(groups){
+  const host=el('median-steps');
+  if(!host)return;
+  host.replaceChildren();
+  const values=groups.map(({index,run})=>({index,p:run.summary.mean}))
+    .filter(v=>Number.isFinite(v.p)).sort((a,b)=>a.p-b.p||a.index-b.index);
+  const n=values.length;
+  host.hidden=!n;
+  if(!n)return;
+  const left=Math.floor((n-1)/2),right=Math.floor(n/2);
+  const median=seriesMedian(values.map(v=>v.p));
+  const exponent=Math.floor(Math.log10(Math.abs(median)||Math.max(...values.map(v=>Math.abs(v.p)))||1));
+  const scale=10**exponent;
+  const display=p=>fmt(p/scale,6);
+  const title=node('div');title.className='median-heading';
+  const unit=node('span','P, ×10');unit.append(node('sup',String(exponent).replace('-','−')),' см/с');
+  title.append(node('strong','Медиана средних значений серий'),unit);
+  const list=node('ol');list.setAttribute('aria-label','Средние P по возрастанию');
+  values.forEach(({index,p},i)=>{
+    const item=node('li');
+    const chosen=i===left||i===right;
+    item.dataset.middle=String(chosen);
+    const label=node('span','Серия '+(index+1));
+    const dot=node('i');dot.style.background=seriesColor(index);label.prepend(dot);
+    item.append(label,node('b',display(p)));
+    if(chosen)item.setAttribute('aria-label',label.textContent+', '+display(p)+', центральное значение');
+    list.append(item);
+  });
+  const result=node('div');result.className='median-result';
+  const a=values[left],b=values[right];
+  const lead=n===1?'Одна серия':left===right?'В центре серия '+(a.index+1):'В центре серии '+(a.index+1)+' и '+(b.index+1);
+  result.append(node('span',lead),node('strong',left===right?'Медиана = '+display(median):
+    'Медиана = ('+display(a.p)+' + '+display(b.p)+') / 2 × 10'+String(exponent).replace(/./g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹⁻'['0123456789-'.indexOf(c)])+' ≈ '+display(median)));
+  const power=node('sup',String(exponent).replace('-','−'));
+  result.lastChild.append(' × 10',power,' см/с');
+  if(left!==right)result.title='Расчёт выполнен до округления средних значений.';
+  host.append(title,list,result);
+}
 function showReproducibility(groups){
   const limits=defaultReproLimits;
   const excluded=new Set(excludedFromRepro());
   const selectedGroups=selectedReproGroups(groups,excluded);
   const stats=reproducibilityStats(selectedGroups.map(({run})=>run.summary.mean));
+  renderMedianSteps(selectedGroups);
   const means=selectedGroups.map(({run})=>run.summary.mean);
   const center=medianComparison?seriesMedian(means):stats.mean;
   const mad=means.length>1?seriesMedian(means.map(p=>Math.abs(p-center))):null;
