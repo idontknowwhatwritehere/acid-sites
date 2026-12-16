@@ -23,20 +23,20 @@ function renderFormulas(cal,run,row,isCal){
     const calSource=state.sync?'Калибровка от '+new Date(state.sync.at).toLocaleString('ru-RU')+'.':'Исходные стандарты i‑BuBn.';
     const raw=term('κ','показание прибора',row?.raw,'мкСм/см','Строка '+number+' таблицы, столбец κ.',cell(2));
     const blank=term('κ₀','фон воды',cal.blank,'мкСм/см',calSource+' Настройка «Фон воды» для '+acid+'.');
-    const signal=term('κ − κ₀','сигнал с поправкой',Number.isFinite(row?.raw)?row.raw-cal.blank:null,'мкСм/см','Из измеренной проводимости вычитается фон воды.');
+    const signal=term('κ − κ₀','сигнал с поправкой',Number.isFinite(row?.raw)?row.raw-cal.blank:null,'мкСм/см','Из измеренной проводимости вычитается фон воды.',isCal?cell(4):selectedColumn('corrected'));
     const a=term('a','наклон калибровки',cal.line?.a,cal.lambdas?'':'(мкСм/см)/(мкмоль/л)',calSource+' Прямая по '+cal.points.length+' стандартам для '+acid+'.');
     const b=term('b','свободный член',cal.line?.b,'мкСм/см',calSource+' Пересечение калибровочной прямой с осью проводимости.');
     const x=term('X','ось калибровки',isCal?row?.x:row?.back?.x,cal.lambdas?'мкСм/см':'мкмоль/л',
       cal.lambdas?'Расчётная проводимость по сумме вкладов ионов.':'Расчётная концентрация H⁺ из равновесия диссоциации.');
     const fitted=term('ŷ','сигнал по прямой',cal.line&&Number.isFinite(x.value)?cal.line.a*x.value+cal.line.b:null,
       'мкСм/см','Сигнал с поправкой на фон, предсказанный калибровочной прямой.');
-    if(isCal||detailed)cards.push(
+    cards.push(
       ['Поправка на фон',[signal,'=',raw,'−',blank]],
       ['Калибровочная прямая',[fitted,'=',a,'×',x,'+',b]]
     );
 
     const h=term('[H⁺]','ионы водорода',isCal?row?.h:row?.back?.h,'мкмоль/л',
-      cal.lambdas?'Найдено численно по проводимости и балансу зарядов.':'Из измеренной κ вычитаем фон κ₀ и свободный член b, затем делим на наклон a.');
+      cal.lambdas?'Найдено численно по проводимости и балансу зарядов.':'Из измеренной κ вычитаем фон κ₀ и свободный член b, затем делим на наклон a.',isCal?null:selectedColumn('hydrogen'));
     const c=isCal?term('C','концентрация стандарта',row?.c,'М',calSource+' Строка '+number+' таблицы стандартов.',cell(1)):back;
     const concentrationMicro=term(isCal?'Cµ':'Cп,µ','кислота в мкмоль/л',Number.isFinite(c.value)?c.value*(isCal?1e6:1000):null,'мкмоль/л',isCal?'Концентрация в моль/л умножается на 10⁶.':'Концентрация в ммоль/л умножается на 1000.');
     const charge=term('q','средний заряд анионов',
@@ -46,7 +46,7 @@ function renderFormulas(cal,run,row,isCal){
     if(isCal)cards.push(['Баланс зарядов',[h,'=',concentrationMicro,'×',charge,...(cal.water?['+',oh]:[])]]);
     if(!isCal){
       cards.push([cal.lambdas?'Обратная калибровка':'[H⁺] по калибровке',
-        [cal.lambdas?x:h,'= (',raw,'−',blank,'−',b,') /',a]]);
+        [cal.lambdas?x:h,'= (',signal,'−',b,') /',a]]);
     }
     if(cal.lambdas){
       const ions=h.value>0&&c.value>0?ionicConductivity(h.value,isCal?c.value:row.receiver,species(h.value,cal.k),cal.water,cal.lambdas):null;
@@ -86,7 +86,7 @@ function renderFormulas(cal,run,row,isCal){
     const receiverDelta=term('ΔCₚ','изменение концентрации приёмника',interval?.receiverDelta,'ммоль/л',intervalNote+' Концентрация приёмника в конце минус концентрация в начале.',selectedColumn('receiverDelta'));
     const receiverVolume=term('Vп','объём приёмника',run.receiverVolumeM3,'м³','Объём из входного поля, делённый на 1 000 000.',param('vr'));
     const area=term('A','площадь мембраны',run.areaM2,'м²','Площадь из входного поля, делённая на 10 000.',param('area'));
-    const flux=term('Jᵢ','интервальный поток',interval?.flux,'моль/(м²·мин)',intervalNote,selectedColumn('flux'));
+    const flux=term('Jᵢ','интервальный поток',interval?.flux,'моль/(м²·мин)',intervalNote+' Средний поток за интервал по балансу вещества; дополнительное логарифмическое усреднение не требуется.',selectedColumn('flux'));
     const pi=term('Pᵢ','интервальная проницаемость',interval?.p,'см/с',intervalNote,selectedColumn('permeability'));
     const conversion=term('100/60','перевод м/мин в см/с',100/60,'','В метре 100 см, в минуте 60 с.');
     const intervalCards=[
