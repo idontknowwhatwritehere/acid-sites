@@ -1,6 +1,6 @@
 const hexPlots=[
   ['convergence','Сближение концентраций Cп и Cд','Концентрация, ммоль/л','Расстояние между линиями показывает разность Cд − Cп. Нажмите на точку, чтобы выбрать строку таблицы.'],
-  ['conductivity','Электропроводность κ(t)','κ, мкСм/см','Исходные показания прибора до вычитания фона.'],
+  ['conductivity','Электропроводность без фона (κ − κ₀)(t)','κ − κ₀, мкСм/см','Из каждого показания прибора вычтен фон воды κ₀.'],
   ['receiver','Концентрация приёмника Cп(t)','Cп, моль/л','Обратный расчёт по калибровке выбранной кислоты.'],
   ['donor','Концентрация донора Cд(t)','Cд, моль/л','Концентрация в отдающей фазе по балансу вещества.'],
   ['delta','Разность концентраций ΔC(t)','ΔC, ммоль/л','Разность Cд − Cп.'],
@@ -23,13 +23,14 @@ function intervalTrendR2(run){
 function permeabilityTimeLabel(mode){
   return mode==='direct'?'Время конечного замера, мин':'Середина интервала, мин';
 }
-function hexPlotData(run,id){
+function hexPlotData(run,id,blank){
   const time='Время, мин';
   const samples=key=>run.rows.filter(r=>r.included&&r.t>=0&&Number.isFinite(r.t)&&Number.isFinite(r[key])&&r.raw>=0)
     .map(r=>({i:r.i,x:r.t,y:r[key],outside:key!=='raw'&&r.outside}));
   if(id==='convergence')return {xlabel:time,series:concentrationSeries,
     points:concentrationSeries.flatMap(series=>samples(series.key).map(p=>({...p,y:millimolar(p.y),series})))};
-  const basic={conductivity:'raw',receiver:'receiver',donor:'donor',moles:'transferred'};
+  if(id==='conductivity')return {points:samples('raw').map(p=>({...p,y:p.y-blank})),xlabel:time};
+  const basic={receiver:'receiver',donor:'donor',moles:'transferred'};
   if(id==='delta')return {points:samples('delta').map(p=>({...p,y:millimolar(p.y)})),xlabel:time};
   if(Object.hasOwn(basic,id))return {points:samples(basic[id]),xlabel:time};
   if(id==='fraction')return {points:samples('transferred').map(p=>({...p,y:100*p.y/(run.vd/1000*run.cd)})),xlabel:time};
@@ -57,7 +58,7 @@ function showHexPlot(cal,run,isCal){
     const context=id==='intervalP'?gradientModes[run.mode].description+' R² линейного тренда: '+fmt(intervalTrendR2(run),6)+'.':'';
     const description=node('p',context+note);description.className='hex-foot';
     article.append(node('h3',title),graph,description);
-    renderHexPlot(graph,hexPlotData(run,id),ylabel);
+    renderHexPlot(graph,hexPlotData(run,id,cal.blank),ylabel);
     return article;
   };
   main.append(panel('intervalP'));
