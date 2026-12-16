@@ -48,7 +48,15 @@ function params(name=carrier,index=series,acidName=acid){
 function rawRows(name=carrier,index=series,acidName=acid){
   return carrierData(name).edits?.[acidName]?.[index]??runs(name,acidName)[index]?.rows??[];
 }
-function excludedRows(name=carrier,index=series,acidName=acid){return carrierData(name).excluded?.[acidName]?.[index]??[];}
+// Zero-based measurement rows unchecked on the original i-BuBn site.
+const initialExclusions={"Адипиновая":[[],[0,1,2,3],[0,1,2]],"Винная":[[3],[6],[]],"Глутаровая":[[11],[5,6],[11]],"Лимонная":[[1,2,3,4,5,6,7,8],[3],[0,1,2,8],[]],"Малоновая":[[],[],[7,8,9,10,11]],"Миндальная":[[1,10,11],[1,2,3],[1,2,3]],"Муравьиная":[[1,2,3],[11],[]],"Пропионовая":[[7,8],[8],[1,2,3,4,5,6,7,8,9,10,11]],"Уксусная":[[9,10,11],[10],[1,8,9,10,11]],"Щавелевая":[[],[],[]],"Яблочная":[[],[5,6,7,11],[10,11]],"Янтарная":[[1],[1,2]]};
+function excludedRows(name=carrier,index=series,acidName=acid){
+  const data=carrierData(name);
+  const local=data.excluded?.[acidName]?.[index];
+  if(local!=null)return local;
+  if(name!==originalCarrier||data.edits?.[acidName]?.[index])return [];
+  return initialExclusions[acidName]?.[index]??[];
+}
 function saveExcludedRows(rows,index=series){
   const data=carrierData(carrier);
   const all=(data.excluded??=Object.create(null));
