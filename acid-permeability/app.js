@@ -1,6 +1,5 @@
 const originalCarrier='i‑BuBn';
 const carriers=['Hex','Bu','i‑Bu'].flatMap(prefix=>['Me','Et','Bn'].map(suffix=>prefix+suffix));
-const origin='https://acid-calibration.nocanbewant.chatgpt.site';
 const key='hexbn-experiment-v1';
 const base={vd:80,vr:30,cd:0.01,cr:0,area:10.57309};
 const fields=[['vd','Объём донора, мл'],['vr','Объём приёмника, мл'],['cd','C донора при t = 0, М'],['cr','C приёмника при t = 0, М'],['area','Площадь мембраны, см²']];
@@ -17,7 +16,7 @@ state.params=Object.assign(Object.create(null),state.params);
 state.excluded=Object.assign(Object.create(null),state.excluded);
 let carrier=carriers.includes(state.carrier)?state.carrier:originalCarrier;
 let acids=[],acid=state.acid,series=state.series??0,selected=null,
-  view=['calibration','comparison'].includes(state.view)?state.view:'permeability',syncWindow,syncTimer;
+  view=['calibration','comparison'].includes(state.view)?state.view:'permeability';
 state.carriers??={};
 function carrierData(name){
   return name===originalCarrier?state:(state.carriers[name]??={});
@@ -147,7 +146,7 @@ function calibration(acidName=acid){
     const x=h>0&&lambdas?ionicConductivity(h,c,species(h,k),water,lambdas).value:h;
     return {i,c,raw,h,x,y:raw===null?null:raw-blank};
   });
-  const points=rows.filter(p=>Number.isFinite(p.x)&&p.x>0&&p.raw!==null&&p.raw>=0);
+  const points=rows.filter(p=>!record.excludedRows?.includes(p.i)&&Number.isFinite(p.x)&&p.x>0&&p.raw!==null&&p.raw>=0);
   return {rows,points,line:fit(points),blank,k,water,lambdas,
     min:Math.min(...points.map(p=>p.raw)),max:Math.max(...points.map(p=>p.raw))};
 }
@@ -270,7 +269,7 @@ function refresh(){
   current={cal,run};
   const comparison=paintHeaderTabs(cal);
   current.comparison=comparison;
-  el('sync-status').textContent=state.sync?'Калибровки получены '+new Date(state.sync.at).toLocaleString('ru-RU')+'.':'Исходные калибровки i‑BuBn. Чтобы учесть правки из своего браузера, подтяни калибровки.';
+  el('sync-status').textContent=state.sync?'Калибровки с GitHub Pages получены '+new Date(state.sync.at).toLocaleString('ru-RU')+'.':'Исходные калибровки i‑BuBn. Чтобы учесть правки из своего браузера, подтяни калибровки.';
   if(view==='comparison'){showComparison(comparison);return;}
   selected??=isCal?0:(run.intervals.values().next().value?.i??0);
   el('formula-row-control').hidden=isCal;
@@ -371,19 +370,79 @@ el('paste-form').onsubmit=e=>{
   saveExcludedRows([]);
   selected=null;save();el('paste-dialog').close();mount();
 };
-el('sync').onclick=()=>{
-  clearTimeout(syncTimer);
-  syncWindow=window.open(origin+'/#hexbn-calibrations','hex-calibration-sync');
-  el('sync-status').textContent=syncWindow?'Ожидаю калибровки из i‑BuBn…':'Разреши всплывающее окно, затем повтори синхронизацию.';
-  if(syncWindow)syncTimer=setTimeout(()=>{el('sync-status').textContent='Калибровки не получены. Войди в i‑BuBn в этом браузере и повтори.';},20000);
-};
-window.addEventListener('message',e=>{
-  if(e.origin!==origin||!syncWindow||e.source!==syncWindow||e.data?.type!=='hexbn-calibrations-v1')return;
-  const {records:received,water,ions}=e.data;
-  if(!received||typeof received!=='object')return;
-  clearTimeout(syncTimer);syncWindow=null;
-  state.sync={records:received,water:water===true,ions:ions===true,at:Date.now()};
-  save();mount();
-});
+function importCalibrations(seed,sourceIons){
+  const storageKey='ibu-bn-calibration-v1';
+  const instrumentFactor = 1.048729;
+  const instrumentKey = 'ibu-bn-instrument-correction-cancelled-v1';
+  let instrumentCorrectionCancelled = false;
+  try { instrumentCorrectionCancelled = localStorage.getItem(instrumentKey)==='true'; } catch {}
+  const tenthsReading = new Intl.NumberFormat('en-US',{maximumFractionDigits:1,useGrouping:false});
+  const wholeReading = new Intl.NumberFormat('en-US',{maximumFractionDigits:0,useGrouping:false});
+  function instrumentReading(value,alreadyCorrected=false) {
+    if(value===null||value<0)return value;
+    // Remove binary floating-point noise before rounding the scaled reading.
+    const measured=instrumentCorrectionCancelled||alreadyCorrected?value:Number((value*instrumentFactor).toPrecision(15));
+    if(!Number.isFinite(measured))return null;
+    return roundReading(measured);
+  }
+  function roundReading(value) {
+    return Number((Math.abs(value)<100?tenthsReading:wholeReading).format(value));
+  }
+  const records = Object.assign(Object.create(null),structuredClone(seed));
+  let stored = {};
+  try { stored = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch {}
+  for (const [name,candidate] of Object.entries(stored)) {
+    if (!candidate || !Array.isArray(candidate.rows) ||
+        (Object.hasOwn(seed,name) && candidate.rowsDeleted!==true && candidate.rows.length<(name==='Адипиновая'?9:seed[name].rows.length)) ||
+        !candidate.rows.every(row=>Array.isArray(row)&&row.length===2) ||
+        !Array.isArray(candidate.pka) || candidate.pka.length<1 || candidate.pka.length>3) continue;
+  
+    if(name==='Адипиновая'&&!Array.isArray(candidate.instrumentReady)){
+      const adipic=seed[name];
+      candidate.instrumentReady=[];
+      const updated=adipic.rows.filter(([c])=>c>=0.001);
+      for(const row of updated){
+        const existing=candidate.rows.findIndex(([c])=>parseNumber(c)===row[0]);
+        const index=existing<0?candidate.rows.length:existing;
+        candidate.rows[index]=[...row];
+        const seedIndex=adipic.rows.indexOf(row);
+        if(adipic.instrumentReady.includes(seedIndex))candidate.instrumentReady.push(index);
+      }
+    }
+    if(name==='Глутаровая' && candidate.pka.length===2 && Number(String(candidate.pka[1]).replace(',','.'))===5.27) candidate.pka[1]=5.42;
+    records[name]=candidate;
+  }
+  for(const [name,r] of Object.entries(records)){
+    r.rows=r.rows.map(([c,value],i)=>[c,instrumentReading(parseNumber(value),r.instrumentReady?.includes(i))??'']);
+    r.lambda=r.pka.map((_,i)=>r.lambda?.[i]??sourceIons[name]?.[i]?.[1]??'');
+  }
+  let mode={};
+  try {mode=JSON.parse(localStorage.getItem('ibu-bn-model-v1'))||{};} catch {}
+  return {records,water:mode.water===true,ions:mode.ions===true,at:Date.now()};
+}
+async function refreshCalibrations(){
+  const button=el('sync');
+  if(button.disabled)return;
+  button.disabled=true;
+  el('sync-status').textContent='Загружаю калибровки…';
+  try {
+    const response=await fetch('../acid-calibration/',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw Error(response.status);
+    const page=new DOMParser().parseFromString(await response.text(),'text/html');
+    const data=id=>JSON.parse(page.getElementById(id).textContent);
+    const seed=data('seed');
+    if(!Object.keys(defaults).every(name=>Array.isArray(seed[name]?.rows)&&Array.isArray(seed[name]?.pka)))throw Error('Incomplete calibration data');
+    const next=importCalibrations(seed,data('ion-data').ions);
+    const previous=state.sync;
+    state.sync=next;
+    try {mount();} catch(error){state.sync=previous;mount();throw error;}
+    save();
+  } catch(error){
+    console.error(error);
+    el('sync-status').textContent='Не удалось обновить калибровки. Используются '+(state.sync?'последние сохранённые':'исходные')+' данные.';
+  } finally {button.disabled=false;}
+}
+el('sync').onclick=refreshCalibrations;
 initExcelExport();
 mount();
+refreshCalibrations();
