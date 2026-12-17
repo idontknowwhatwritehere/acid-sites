@@ -152,6 +152,21 @@
 .hex-stats [data-convergence="green"]{background:#dcf3e8;color:#14573f}
 .hex-stats [data-convergence="amber"]{background:#fff3d2;color:#704c13}
 .hex-stats [data-convergence="red"]{background:#ffe3df;color:#852f28}
+#fx-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 15px}
+#fx-controls :is(select,button){min-width:0;max-width:100%;border:1px solid var(--line);border-radius:7px;background:white;color:var(--active);font:inherit;font-size:.86rem;padding:7px 10px;cursor:pointer}
+#fx-controls button:hover,#fx-controls button[aria-pressed=true]{background:var(--light);border-color:var(--teal)}
+#fx-controls button:disabled{opacity:.45}
+.fx-pk{font-size:.82rem;color:var(--muted);margin-left:auto}
+.fx-cell{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.fx-cell:hover,.fx-cell:focus-visible{background:var(--light);outline:1px solid var(--teal)}
+#formula-grid.fx-single{grid-template-columns:minmax(0,1fr)}
+#formula-grid .formula-card[hidden]{display:none}
+#formula-grid .formula-card{min-width:0;overflow-wrap:anywhere}
+.fx-single .formula-terms{font-size:1.04rem;gap:7px}
+.fx-single .formula-numbers{padding:12px;gap:8px;align-items:flex-start}
+.fx-single .number-with-label{max-width:100%}
+#formula-selection{margin-bottom:0}
+@media(max-width:600px){#fx-pick{flex:1}#fx-controls .fx-pk{width:100%}#fx-controls{padding:8px}}
 </style></head><body>
 <header class="top">
 <div class="top-inner">
@@ -275,4 +290,4 @@
 <p>Первый столбец — минуты, второй — мкСм/см. Вставка заменяет строки выбранной серии. Можно включить строку заголовков.</p><p id="paste-error" role="alert"></p>
 <div class="dialog-actions"><button type="button" class="action secondary" id="paste-cancel">Отмена</button><button type="submit" class="action">Заменить таблицу</button></div></form></dialog>
 <div class="formula-tooltip" id="formula-tooltip" role="tooltip" hidden></div>
-<script src="data.js"></script><script src="model.js"></script><script src="formulas.js?v=directdelta1"></script><script src="plots.js?v=expblank1"></script><script src="comparison.js?v=seriesmean1"></script><script src="reproducibility.js?v=seriesmedian1"></script><script src="excel-workbook.js"></script><script src="excel-export.js"></script><script src="../acid-sync.js?v=guest2"></script><script src="app.js?v=receiver3"></script></body></html>
+<script src="data.js"></script><script src="model.js"></script><script src="formulas.js?v=sheet21fx"></script><script src="plots.js?v=expblank1"></script><script src="comparison.js?v=seriesmean1"></script><script src="reproducibility.js?v=seriesmedian1"></script><script src="excel-workbook.js"></script><script src="excel-export.js"></script><script src="../acid-sync.js?v=guest2"></script><script src="app.js?v=sheet21fx"></script></body></html>

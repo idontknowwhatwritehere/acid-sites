@@ -1,4 +1,4 @@
-let pinnedFormula=null;
+let pinnedFormula=null,formulaChoice='',showEveryFormula=false;
 function formulaValue(value,unit=''){
   return Number.isFinite(value)?plotNumber(value)+(unit?' '+unit:''):'—';
 }
@@ -16,7 +16,7 @@ function renderFormulas(cal,run,row,isCal){
   const selectedColumn=name=>column(selectedRow,name);
   const param=id=>el('param-'+id);
   const term=formulaTerm;
-  const detailed=run.mode==='exponential';
+
   const cards=[];
   const back=term('Cп','концентрация приёмника',millimolar(row?.receiver),'ммоль/л','Концентрация кислоты из обратной калибровки с учётом диссоциации.',selectedColumn('receiver'));
   {
@@ -64,6 +64,12 @@ function renderFormulas(cal,run,row,isCal){
       if(cal.water)cards.push(['Автопротолиз воды',[oh,'=',term('Kᵥ','ионное произведение воды',WATER.kw,'(мкмоль/л)²','При 25 °C в выбранных единицах.'),'/',h]]);
       cards.push(['Концентрация приёмника из [H⁺]',[back,'=',...(cal.water?['(',h,'−',oh,')']:[h]),'×',den,'/',num,'/',scale]]);
     }
+    const L=cal.line, statistic=(symbol,label,value)=>term(symbol,label,value,'','По включённым стандартам для '+acid+' ('+cal.points.length+'). X — ось модели, Y — проводимость за вычетом фона.');
+    cards.push(
+      ['Наклон калибровки',[a,'=',statistic('Σ(X − X̄)(Y − Ȳ)','сумма произведений отклонений',L?.sxy),'/',statistic('Σ(X − X̄)²','сумма квадратов отклонений X',L?.sxx)]],
+      ['Свободный член',[b,'=',statistic('Ȳ','среднее Y',L?.yMean),'−',a,'×',statistic('X̄','среднее X',L?.xMean)]],
+      ['Коэффициент детерминации',[statistic('R²','качество калибровки',L?.r2),'= 1 −',statistic('Σ(Y − ŷ)²','сумма квадратов остатков',L?.sse),'/',statistic('Σ(Y − Ȳ)²','общая сумма квадратов',L?.sst)]]
+    );
     if(isCal)renderSteps(number,[['Исходный стандарт',[c,raw,blank]],['Расчёт оси X',[h,charge,x]],['Калибровочная прямая',[signal,a,b]]]);
   }
   if(!isCal){
@@ -96,12 +102,7 @@ function renderFormulas(cal,run,row,isCal){
       ['Длительность интервала',[dt,'=',tEnd,'−',tStart]],
       ['Изменение концентрации в приёмнике',[receiverDelta,'=',receiverEnd,'−',receiverStart]]
     ];
-    if(run.mode==='direct'){
-      const donor=term('Cд','концентрация донора',millimolar(row?.donor),'ммоль/л','Для выбранной строки: из начальной концентрации донора вычитается прирост концентрации приёмника, умноженный на отношение объёмов приёмника и донора.');
-      const delta=term('ΔC','разность концентраций',millimolar(row?.delta),'ммоль/л','Концентрация донора минус концентрация приёмника в выбранной строке.',selectedColumn('delta'));
-      cards.push(['Разность концентраций ΔC',[delta,'=',donor,'−',back]]);
-    }
-    if(detailed){
+    {
       const {count,sum,mean,squared,sd,cv}=run.summary;
       const countTerm=term('N','число интервалов',count,'','Количество интервалов с рассчитанной проницаемостью.');
       const meanTerm=term('P̄','средняя проницаемость',mean,'см/с','Среднее арифметическое по всем рассчитанным интервалам.',el('stat-mean'));
@@ -125,6 +126,26 @@ function renderFormulas(cal,run,row,isCal){
     }
     cards.push(...intervalCards);
   }
+  const hTerm=cards.flatMap(c=>c[1]).find(p=>p.symbol==='[H⁺]');
+  const hVal=hTerm?.value;
+  const forms=hVal>0&&cal.k?species(hVal,cal.k):null;
+  const N=term('N(h)','числитель',forms?.num,'','Сумма вкладов анионов с учётом их заряда.');
+  const D=term('D(h)','знаменатель',forms?.den,'','Сумма весов всех форм кислоты.');
+  const pk=records()[acid]?.pka??[];
+  const kTerms=Array.from({length:3},(_,i)=>{
+    const sub='₁₂₃'[i];
+    const k=term('K'+sub,'ступень '+(i+1),cal.k?.[i],'мкмоль/л',i<pk.length?'В расчёте используются мкмоль/л.':'Этой ступени нет, поэтому K = 0.');
+    if(i<pk.length)cards.push(['Константа диссоциации K'+sub,[k,'= 10 ^ ( 6 −',term('pKₐ'+sub,'показатель константы',parseNumber(pk[i]),'','Значение из калибровки для выбранной кислоты.'),')']]);
+    return k;
+  });
+  const [k1,k2,k3]=kTerms;
+  if(isCal)cards.push(['Средний заряд кислотного остатка',[term('q','средний заряд',forms?.charge,'','Среднее число отданных протонов.'),'=',N,'/',D]]);
+  cards.push(['Числитель N(h)',[N,'=',k1,'×',hTerm,'²','+ 2 ×',k1,'×',k2,'×',hTerm,'+ 3 ×',k1,'×',k2,'×',k3]],
+    ['Знаменатель D(h)',[D,'=',hTerm,'³ +',k1,'×',hTerm,'² +',k1,'×',k2,'×',hTerm,'+',k1,'×',k2,'×',k3]]);
+  const keyOf=c=>c[0]==='[H⁺] по ионной проводимости'?'[H⁺]':c[0]==='Проводимость по ионам'?'ions':c[1][0].symbol;
+  const keys=cards.map(keyOf);
+  if(isCal&&formulaChoice==='X'&&cal.lambdas)formulaChoice='ions';
+  if(!keys.includes(formulaChoice))formulaChoice=isCal?'[H⁺]':run.intervals.has(selected)?'Pᵢ':'κ − κ₀';
   const previous=pinnedFormula;
   let matched=false;
   const entries=cards.map(([title,parts])=>{
@@ -134,12 +155,11 @@ function renderFormulas(cal,run,row,isCal){
     for(const [i,part] of parts.entries()){
       if(typeof part==='string'){
         strip.append(node('span',part));
-        if(!isCal)numbers.append(node('span',part));
+        numbers.append(node('span',part));
         continue;
       }
       const id=title+'-'+i;
-      const value=isCal?formulaValue(part.value,part.unit):
-        fmt(part.value)+(Number.isFinite(part.value)&&part.unit?' '+part.unit:'');
+      const value=fmt(part.value,7)+(Number.isFinite(part.value)&&part.unit?' '+part.unit:'');
       const description=part.symbol+' · '+part.label+' · '+value+'. '+part.source;
       const targets=[];
       const highlight=()=>part.target?.classList.add('source-highlight','formula-source');
@@ -173,7 +193,9 @@ function renderFormulas(cal,run,row,isCal){
           document.querySelectorAll('.formula-source').forEach(item=>item.classList.remove('formula-source','source-highlight'));
           caption.textContent=description;
           highlight();
-          if(jump&&part.target){
+          if(jump&&i>0&&keys.includes(part.symbol)&&part.symbol!==parts[0].symbol){
+            hide();formulaChoice=part.symbol;showEveryFormula=false;pinnedFormula=null;paintDetail();el('fx-pick').focus({preventScroll:true});
+          } else if(jump&&part.target){
             hide();
             part.target.scrollIntoView({block:'nearest',inline:'nearest',behavior:
               matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
@@ -182,10 +204,10 @@ function renderFormulas(cal,run,row,isCal){
       };
       const symbol=node('button');symbol.className='formula-term';
       symbol.append(node('span',part.symbol));
-      if(isCal)symbol.append(node('small',part.label));
+      
       setup(symbol,false);
       strip.append(symbol);
-      if(!isCal){
+      {
         const wrapper=node('span');wrapper.className='number-with-label';
         const number=node(Number.isFinite(part.value)?'button':'span',value);
         number.className='num-token';
@@ -200,12 +222,38 @@ function renderFormulas(cal,run,row,isCal){
       if(id===previous){caption.textContent=description;matched=true;highlight();}
     }
     card.append(node('h3',title),strip);
-    if(!isCal)card.append(numbers);
+    card.append(numbers);
     return card;
   });
   if(!matched)caption.textContent=isCal?'Выбери член формулы, чтобы закрепить значение и источник.':
     'Нажмите на символ, чтобы увидеть пояснение, или на число, чтобы показать его источник.';
-  grid.replaceChildren(...entries);
+  const controls=el('fx-controls')??node('div');
+  controls.id='fx-controls';
+  caption.before(controls);
+  const picker=node('select');picker.id='fx-pick';picker.setAttribute('aria-label','Выбрать расчёт');
+  cards.forEach(([title],i)=>picker.add(new Option(title,keys[i])));
+  picker.value=formulaChoice;
+  const all=node('button'),prev=node('button','←'),next=node('button','→');
+  prev.title='Предыдущая формула';next.title='Следующая формула';
+  const info=node('span',acid+' · pKₐ  '+pk.map(x=>val(x)).join('  ·  '));
+  info.className='fx-pk';
+  const display=()=>{
+    formulaChoice=picker.value;
+    const index=picker.selectedIndex;
+    entries.forEach((card,i)=>card.hidden=!showEveryFormula&&i!==index);
+    grid.classList.toggle('fx-single',!showEveryFormula);
+    all.textContent=showEveryFormula?'Одна формула':'Все формулы';
+    all.setAttribute('aria-pressed',String(showEveryFormula));
+    prev.disabled=index<=0;next.disabled=index===entries.length-1;
+    const unavailable=!isCal&&!run.intervals.has(selected)&&['Pᵢ','Jᵢ','Δt','ΔCₚ','Δ̅C̅'].includes(formulaChoice);
+    caption.textContent=unavailable?'Для интервала нужны два учтённых замера. Выберите строку с рассчитанным потоком.':'Нажмите на обозначение для пояснения, на число — для перехода к исходной ячейке или расчёту.';
+  };
+  picker.onchange=()=>{showEveryFormula=false;display()};
+  prev.onclick=()=>{picker.selectedIndex--;picker.onchange()};
+  next.onclick=()=>{picker.selectedIndex++;picker.onchange()};
+  all.onclick=()=>{showEveryFormula=!showEveryFormula;display()};
+  controls.replaceChildren(prev,picker,next,all,info);
+  grid.replaceChildren(...entries);display();
 }
 function renderSteps(number,steps){
   el('step-row').textContent='Строка '+number;
