@@ -113,13 +113,17 @@ const panels=groups.map((list,d)=>{
     return b
   })
   panel.input.onfocus=()=>{focused=d;render()}
+  const autoCheck=()=>{
+    if(!panel.locked && normalize(panel.input.value,panel.index)===words[panel.index])check(panel)
+  }
   panel.input.oninput=e=>{
     drafts[panel.index]=panel.input.value
     panel.msg.textContent=''
     render()
-    if(!e.isComposing && normalize(panel.input.value,panel.index)===words[panel.index])check(panel)
+    if(!e.isComposing)autoCheck()
   }
-  panel.input.oncompositionend=()=>panel.input.oninput({isComposing:false})
+  panel.input.oncompositionend=autoCheck
+  panel.input.onchange=autoCheck
   panel.hint.onclick=()=>hint(panel)
   panel.skip.onclick=()=>advance(panel)
   panel.form.onsubmit=e=>{e.preventDefault();check(panel)}
@@ -218,6 +222,11 @@ function hint(p){
   }else{
     hints.add(pos)
     replay(tiles.get(pos).cell,[{transform:'scale(1)'},{transform:'scale(1.17)'},{transform:'scale(1)'}],460)
+    if(path.every(known)){
+      p.input.value=drafts[p.index]=words[p.index]
+      check(p)
+      return
+    }
     p.msg.textContent=path.map(x=>known(x)?tiles.get(x).letter:'_').join(' ')
   }
   p.msg.className='message ok'
