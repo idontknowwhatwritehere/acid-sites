@@ -1,110 +1,158 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Формула праздника · 2027</title>
-<style>
-*{box-sizing:border-box}body{margin:0;color:#fffae7;background:radial-gradient(ellipse at 50% 30%,#195754,#052d30 78%);font:17px/1.5 system-ui;text-align:center;min-height:100svh;display:grid;place-items:center;padding:30px 18px}main{width:min(100%,590px);position:relative}canvas{position:fixed;inset:0;pointer-events:none}small{font:bold 12px system-ui;letter-spacing:3px;color:#ffda92;text-transform:uppercase}h1,h2{font:normal clamp(39px,7vw,68px)/1.04 Georgia;margin:20px 0;letter-spacing:-.04em}h2{font-size:clamp(28px,5vw,41px);line-height:1.16}p{margin:18px auto 26px;max-width:455px;color:#d4e8df}button,a,input{display:inline-block;font:600 16px system-ui;padding:16px 27px;background:#ffda92;color:#163737;border:1px solid transparent;border-radius:32px;text-decoration:none;cursor:pointer}button:hover,a:hover{filter:brightness(1.12);transform:translateY(-2px)}.option{display:block;width:100%;margin:10px auto;background:#ffffff0b;border-color:#ffffff48;color:inherit;max-width:410px}.option:hover,.right{background:#246858;border-color:#98edbe}.wrong{background:#783d3a}footer{margin-top:32px;font:italic 20px Georgia;color:#ffda92}svg{display:block;margin:10px auto;width:min(78vw,310px);height:min(33svh,265px)}progress{display:block;width:80%;height:7px;accent-color:#ffd98e;margin:20px auto}input{width:100%;margin-bottom:12px;background:white}
-.playing{width:min(100%,1080px)}.game{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;gap:4%;margin-top:24px}
-#board{display:grid;grid-template-columns:repeat(17,1fr);gap:2px;container-type:inline-size}
-.tile{border:0;border-radius:10%;padding:0;position:relative;aspect-ratio:1;background:#fff9e9;font-size:3cqw;line-height:1;padding-top:1cqw}
-.tile sup{position:absolute;top:3%;left:5%;font:600 1.55cqw Arial}.filled{background:#a1e4ce}.active{background:#ffcb71}.tile:hover{background:#ffe5a7}
-.nav{display:flex;align-items:center;justify-content:space-between}.nav button,#hint{color:#ffda92;background:transparent;border-color:#ffda9270}
-.game button:not(.tile){padding:12px 16px}.game h2{font-size:clamp(23px,2.4vw,32px);line-height:1.2}.mask{font:bold 20px monospace;margin:14px auto;color:#ffda92}#msg{color:#ffda92;margin-top:10px}
-@media(max-width:780px){body:has(.playing){padding:14px 8px}.game{display:block;margin:10px auto;max-width:460px}#board{max-width:min(100%,49svh);margin:0 auto 10px;gap:1px}.game progress{margin:6px auto}.game h2{margin:8px;font-size:21px}.game button:not(.tile){padding:10px 12px;font-size:15px}.mask{margin:8px}.game input{padding:12px 16px}.playing footer{margin-top:14px}}
-</style>
-<canvas></canvas><main><small>✦　 Новогодняя почта　 2027　 ✦</small>
-<svg viewBox="0 0 300 260" aria-hidden="true">
-<defs><radialGradient id="glass" cx=".35" cy=".28" r=".75"><stop stop-color="#bfffe9" stop-opacity=".18"/><stop offset=".78" stop-color="#7dcfc4" stop-opacity=".08"/><stop offset="1" stop-color="#c1ffff" stop-opacity=".46"/></radialGradient>
-<path id="tree" d="M0 -88L-21 -48H-13L-33 -20H-22L-43 9H43L22 -20H33L13 -48H21Z" fill="#83c2a3" stroke="#eaffef" stroke-width="4" stroke-linejoin="round"/>
-<path id="star" d="M0 -14Q1 -1 11 0Q1 1 0 14Q-1 1 -11 0Q-1 -1 0 -14" fill="#ffdf94"/></defs>
-<g stroke="#ffda92" fill="none" stroke-width="2"><circle cx="150" cy="18" r="13"/><path d="M130 42V29H170V42" fill="#ca934d"/><circle cx="150" cy="144" r="106" fill="url(#glass)"/></g>
-<use href="#star" x="30" y="71"/><use href="#star" x="272" y="175"/><use href="#star" x="235" y="36"/>
-<path d="M62 112Q72 81 102 66" fill="none" stroke="#fff" opacity=".65" stroke-width="7" stroke-linecap="round"/>
-<use href="#tree" transform="translate(201 197) scale(.64)"/><use href="#tree" transform="translate(97 192) scale(.8)"/>
-<path d="M135 93H165M140 94V130L108 185Q99 202 118 202H182Q201 202 192 185L160 130V94" stroke="#fffbea" stroke-width="4" fill="#124747" stroke-linejoin="round"/>
-<path d="M116 183L130 158Q148 166 171 157L186 185Q192 196 179 196H121Q108 196 116 183" fill="#ed604a"/>
-<g fill="#fff9db"><circle cx="145" cy="181" r="4"/><circle cx="157" cy="170" r="3"/><circle cx="150" cy="146" r="5"/><circle cx="150" cy="125" r="2"/><circle cx="186" cy="102" r="3"/><circle cx="113" cy="105" r="3"/><circle cx="223" cy="135" r="2"/><path d="M60 198Q90 187 140 204T239 198A104 104 0 0 1 60 198"/></g><use href="#star" x="150" y="69"/></svg>
-<section aria-live="polite"><h1>Наталье<br>Викторовне</h1><p>Не всё так просто. Чтобы дойти до подарка, нужно найти путь.</p><button onclick="start()">Найти путь　 →</button></section>
-<footer>С теплом, Ваш Тайный Санта</footer></main>
-<script>
-const c=document.querySelector('canvas'),ctx=c.getContext('2d')
-function snow(){c.width=innerWidth;c.height=innerHeight;for(let i=0;i<130;i++){ctx.fillStyle='rgba(255,255,255,'+Math.random()*.55+')';ctx.beginPath();ctx.arc(Math.random()*c.width,Math.random()*c.height,Math.random()*1.8,0,7);ctx.fill()}}
-onresize=snow;snow()
-const s=document.querySelector('section')
-const words='ЩАВЕЛЕВАЯ ЯНТАРНАЯ ЯБЛОЧНАЯ ГЛУТАРОВАЯ УКСУСНАЯ МУРАВЬИНАЯ МИНДАЛЬНАЯ ЛИМОННАЯ МАЛОНОВАЯ ПРОПИОНОВАЯ ВИННАЯ АДИПИНОВАЯ НЕОДИМ ЕВРОПИЙ ТЕРБИЙ'.split(' ')
-const clues=[
-'Какая простейшая дикарбоновая кислота образует соли оксалаты?',
-'Какая кислота дала название сукцинатам и по-русски названа в честь солнечного камня?',
-'Какая кислота придаёт кислинку антоновке и образует малаты?',
-'Какая кислота скрывается за формулой HOOC–(CH₂)₃–COOH?',
-'Какая кислота придаёт столовому уксусу характерный запах?',
-'Какая карбоновая кислота содержит всего один атом углерода?',
-'Как называется ароматическая гидроксикислота C₆H₅–CH(OH)–COOH?',
-'Какая трёхосновная кислота образует цитраты?',
-'У какой кислоты между двумя группами COOH всего одна группа CH₂?',
-'Каково тривиальное название пропановой кислоты CH₃CH₂COOH?',
-'Какая кислота образует тартраты и содержится в винограде?',
-'Какую кислоту используют вместе с гексаметилендиамином для получения нейлона-6,6?',
-'Какой лантаноид обозначают Nd в составе сильных магнитов Nd₂Fe₁₄B?',
-'Какой лантаноид с атомным номером 63 назван в честь части света?',
-'Какой металл с символом Tb даёт зелёное свечение в люминофорах в виде ионов Tb³⁺?']
-const layout=[[4, 0, 0, 3], [12, 0, 1, 11], [0, 2, 1, 8], [2, 2, 1, 10], [6, 2, 0, 5], [6, 4, 1, 7], [8, 4, 0, 14], [9, 4, 1, 13], [16, 4, 1, 0], [2, 5, 0, 12], [4, 7, 0, 9], [14, 7, 1, 1], [0, 10, 0, 2], [7, 12, 0, 6], [7, 14, 0, 4]]
-const paths=layout.map(([x,y,d,i])=>Array.from(words[i],(_,j)=>x+17*y+j*(d?17:1)))
-let done=new Set(),shown={},current=0
-const saveKey='santa-cross-27-v1'
-try{done=new Set(JSON.parse(localStorage.getItem(saveKey)||'[]').filter(i=>Number.isInteger(i)&&i>=0&&i<15))}catch{}
-const get=id=>document.getElementById(id)
-function start(){
-document.querySelector('svg').hidden=true
-document.querySelector('svg').style.display='none'
-document.querySelector('main').className='playing'
-document.querySelector('main>small').textContent='Химический кроссворд'
-s.removeAttribute('aria-live')
-s.innerHTML='<div class="game"><div id="board"></div><div><small id="score"></small><progress max="15" id="bar"></progress><div id="panel"></div></div></div>'
-select(Math.max(0,paths.findIndex((_,i)=>!done.has(i))))
-}
-function select(n){
-current=n
-const [x,y,d,i]=layout[n],word=words[i],letters={}
-paths.forEach((path,k)=>path.forEach((pos,j)=>{if(done.has(k)||shown[pos])letters[pos]=words[layout[k][3]][j]}))
-get('score').textContent='Разгадано '+done.size+' из 15'
-get('bar').value=done.size
-const board=get('board');board.replaceChildren()
-for(const pos of new Set(paths.flat())){
-let cell=document.createElement('button'),ids=paths.flatMap((p,k)=>p.includes(pos)?[k]:[]),num=paths.findIndex(p=>p[0]===pos)+1
-cell.className='tile'+(letters[pos]?' filled':'')+(paths[n].includes(pos)?' active':'')
-cell.style.gridArea=(1+Math.floor(pos/17))+' / '+(1+pos%17)
-cell.innerHTML=(num?'<sup>'+num+'</sup>':'')+(letters[pos]||'')
-cell.setAttribute('aria-label','Вопрос '+ids.map(k=>k+1).join(' или '))
-cell.tabIndex=num?0:-1
-cell.onclick=()=>select(ids.find(k=>k!==current)??ids[0])
-board.append(cell)
-}
-let panel=get('panel')
-if(done.size===15){
-panel.innerHTML='<h2>Путь найден!</h2><p>Все пятнадцать слов на месте. Осталось развязать ленту.</p><button id="openGift">Распаковать подарок</button>'
-get('openGift').onclick=()=>{document.querySelector('main').className='';document.querySelector('main>small').textContent='✦　 2027　 ✦';finish()}
-return}
-panel.innerHTML='<div class="nav"><button id="prev" aria-label="Предыдущий вопрос">←</button><b>'+(n+1)+'. По '+(d?'вертикали':'горизонтали')+'</b><button id="next" aria-label="Следующий вопрос">→</button></div><h2>'+clues[i]+'</h2><div class="mask">'+paths[n].map(p=>letters[p]||'·').join(' ')+'</div>'+
-(done.has(n)?'<p>Верно! '+word+'</p><button id="skip">К следующему слову</button>':'<form><input id="answer" aria-label="Ответ" autocomplete="off" placeholder="'+(i<12?'Без слова «кислота»':'Название металла')+' · '+word.length+' букв"><button>Проверить</button> <button type="button" id="hint">Открыть букву</button></form><div role="status" id="msg"></div>')
-get('prev').onclick=()=>select((n+14)%15)
-get('next').onclick=()=>select((n+1)%15)
-function advance(){for(let k=1;k<=15;k++)if(!done.has((n+k)%15))return select((n+k)%15);select(n)}
-if(done.has(n)){get('skip').onclick=advance;return}
-get('hint').onclick=()=>{let p=paths[n].find(p=>!letters[p]);if(p===undefined){get('answer').value=word;return}
-let draft=get('answer').value;shown[p]=true;select(n);get('answer').value=draft}
-panel.querySelector('form').onsubmit=e=>{
-e.preventDefault()
-if(get('answer').value.toUpperCase().replace(/КИСЛОТА|\s/g,'')!==word){get('msg').textContent='Пока не совпало. Проверьте пересечения или откройте букву.';get('answer').select();return}
-done.add(n)
-try{localStorage.setItem(saveKey,JSON.stringify([...done]))}catch{}
-advance()
-}
-}
-async function finish(key=location.hash.slice(1)){
-s.innerHTML='<h1>С Новым годом!</h1><p>Дорогая Наталья Викторовна, пусть в 2027 году редкоземельными остаются только металлы, а поводы для радости встречаются каждый день. Желаю красивых экспериментов, любопытных студентов и долгих вечеров с близкими за чашкой чая.</p>'
-try{
-let bytes=t=>Uint8Array.from(atob(t.replaceAll("-","+").replaceAll("_","/")),x=>x.charCodeAt(0))
-let data=bytes('o6/4xqn8XBqcKbveDHKyv6q5Fx3XqLnyIyKZW3fuq/Kq4Lrdo1ON31G6+Grdh0bg4tW+HCpGt3Q491Y6plUBcyuub58IlvH8B3nJoSUzChb1YaoMLDB2ChjqUP1BUGOJ9mmyEcGFmg=='),k=await crypto.subtle.importKey('raw',bytes(key),'AES-GCM',false,['decrypt'])
-let url=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},k,data.slice(12)))
-let link=document.createElement('a');link.href=url;link.textContent='Открыть подарок в «Золотом Яблоке»';link.rel='noreferrer';s.append(link)
-}catch{s.insertAdjacentHTML('beforeend','<p>Для подарка нужна полная ссылка от Санты. Откройте её целиком или вставьте часть после # ниже.</p><input aria-label="Ключ подарка" placeholder="Ключ подарка"><button onclick="finish(document.querySelector(\'input\').value.trim())">Открыть</button>')}
-}
-</script></html>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#030e1e">
+<title>Новогодняя почта • Тайный Санта 2027</title>
+<link rel="preload" href="midnight.webp" as="image">
+<link rel="preload" href="fonts/serif.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/italic.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+<script defer src="winter.js"></script>
+</head>
+<body data-view="home">
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="flake" viewBox="0 0 24 24">
+<path id="arm" d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3"/>
+<use href="#arm" transform="rotate(60 12 12)"/><use href="#arm" transform="rotate(-60 12 12)"/>
+</symbol>
+<symbol id="gift" viewBox="0 0 24 24"><path d="M3.5 11.5v9a1 1 0 001 1h15a1 1 0 001-1v-9M12 7v14M12 7C11 4 9 2 7.3 2 4 2 3.8 7 8 7h8c4.2 0 4-5 .7-5C15 2 13 4 12 7Z"/><rect x="2" y="7" width="20" height="4.5" rx="1"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17c0-3-4-4-4-8a7 7 0 0114 0c0 4-4 5-4 8ZM10 21h4m-2-4v-5l-2-2m2 2 2-2"/></symbol>
+<symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+</defs>
+</svg>
+<div class="landscape" aria-hidden="true"><div class="picture" id="picture">
+<img src="midnight.webp" alt="" fetchpriority="high">
+<div id="goldlight"></div>
+</div></div>
+<canvas id="flakes" aria-hidden="true"></canvas>
+<header>
+<button id="brand" aria-label="Новогодняя почта. На главную">
+<svg viewBox="0 0 64 44" class="mail" aria-hidden="true">
+<g transform="rotate(-11 41 22)" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<rect x="20" y="8" width="40" height="28" rx="3"/><path d="M21 10l19 15L59 10M21 34l13-13m25 13L46 21M15 13H6m9 6H2m13 6H7"/>
+<path d="M40 28c-13-7-4-13 0-8 4-5 13 1 0 8Z" fill="currentColor" stroke="#041226" stroke-width="1.2"/>
+</g></svg>
+<span>Новогодняя почта</span>
+</button>
+<div class="controls">
+<button class="motion" id="motion" aria-pressed="true" aria-label="Анимации" title="Остановить анимации"><svg><use href="#flake"/></svg><span></span></button>
+<button id="fullscreen" class="round" title="На весь экран" aria-label="На весь экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+</div>
+</header>
+<main>
+<section id="home" class="page">
+<button type="button" class="globe" id="globe" aria-label="Закружить снег в шаре"></button>
+<div class="letter">
+<h1 tabindex="-1"><span>Не всё так</span> <em>просто.</em></h1>
+<p>Оставить подарок под ёлкой было бы слишком банально. Поэтому в этом году я решил немного всё усложнить.</p>
+<button class="primary" id="start"><svg><use href="#gift"/></svg><span>Принять вызов</span></button>
+</div>
+<div class="signature">
+<span>С теплом, Ваш Тайный Санта</span>
+<svg viewBox="0 0 150 102" class="seal" aria-label="Почта Санты 2027">
+<defs><path id="sealText" d="M62 50A36 36 0 0 1 134 50"/></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.5">
+<circle cx="98" cy="50" r="47"/><circle cx="98" cy="50" r="44"/><circle cx="98" cy="50" r="31"/>
+<path id="wave" d="M1 43c22 9 24-9 49 0 10 4 16 3 26-1"/><use href="#wave" y="6"/><use href="#wave" y="12"/><use href="#wave" y="18"/>
+<path d="M83 52h30M98 52V28m-11 20 11-9 11 9m-19-7 8-7 8 7m-13-7 5-5 5 5" stroke-linecap="round"/>
+</g>
+<g fill="currentColor" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700">
+<text font-size="9" letter-spacing="2"><textPath href="#sealText" startOffset="50%">ПОЧТА САНТЫ</textPath></text>
+<text x="98" y="68" font-size="16" letter-spacing="1">2027</text></g>
+<svg x="91" y="80" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><use href="#flake"/></svg>
+</svg>
+</div>
+</section>
+<section class="page" id="puzzle" hidden>
+<div class="game">
+<div class="puzzleLeft">
+<div class="progressHead"><span>Кроссворд Санты</span><strong id="score"></strong></div>
+<div id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="13" aria-label="Разгадано слов"><div></div></div>
+<div id="board" aria-label="Сетка кроссворда"></div>
+</div>
+<div id="panel">
+<section id="across" class="group" aria-labelledby="acrossTitle">
+<div class="groupTop"><h2 tabindex="-1" id="acrossTitle"><i aria-hidden="true"></i>По горизонтали</h2><strong class="count"></strong></div>
+<nav class="numbers" aria-label="По горизонтали"></nav>
+<div class="details">
+<h3 class="question" id="acrossClue" aria-live="polite"></h3>
+<form class="entry">
+<div class="guide"><span class="info" id="acrossInfo"></span><button class="hint" type="button"><svg><use href="#bulb"/></svg><span>Подсказка</span></button></div>
+<div class="response"><input class="answer" placeholder="Ваш ответ" aria-labelledby="acrossClue" aria-describedby="acrossInfo" maxlength="28" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="done"><button class="primary" type="submit">Проверить</button></div>
+<div class="message" role="status"></div>
+</form>
+<div class="solved" hidden><div class="correct"><svg><use href="#tick"/></svg><span class="solution"></span></div><button class="skip" type="button">Дальше</button></div>
+</div>
+</section>
+<section id="down" class="group" aria-labelledby="downTitle">
+<div class="groupTop"><h2 tabindex="-1" id="downTitle"><i aria-hidden="true"></i>По вертикали</h2><strong class="count"></strong></div>
+<nav class="numbers" aria-label="По вертикали"></nav>
+<div class="details">
+<h3 class="question" id="downClue" aria-live="polite"></h3>
+<form class="entry">
+<div class="guide"><span class="info" id="downInfo"></span><button class="hint" type="button"><svg><use href="#bulb"/></svg><span>Подсказка</span></button></div>
+<div class="response"><input class="answer" placeholder="Ваш ответ" aria-labelledby="downClue" aria-describedby="downInfo" maxlength="28" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="done"><button class="primary" type="submit">Проверить</button></div>
+<div class="message" role="status"></div>
+</form>
+<div class="solved" hidden><div class="correct"><svg><use href="#tick"/></svg><span class="solution"></span></div><button class="skip" type="button">Дальше</button></div>
+</div>
+</section>
+</div>
+</div>
+</section>
+<section id="reward" class="page" hidden>
+<div class="parcel" aria-hidden="true">
+<div class="halo"></div>
+<svg viewBox="0 0 320 268">
+<defs>
+<linearGradient id="red"><stop stop-color="#831025"/><stop offset=".04" stop-color="#be152b"/><stop offset=".35" stop-color="#fb4350"/><stop offset=".75" stop-color="#c60e24"/><stop offset="1" stop-color="#77061b"/></linearGradient>
+<linearGradient id="silk" x1="0" y1="0" x2="1" y2=".2"><stop stop-color="#ac5414"/><stop offset=".15" stop-color="#eaa542"/><stop offset=".34" stop-color="#fff5aa"/><stop offset=".62" stop-color="#faca60"/><stop offset=".85" stop-color="#c07421"/><stop offset="1" stop-color="#ffdc89"/></linearGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#500010" stop-opacity=".85"/><stop offset=".25" stop-color="#500010" stop-opacity="0"/><stop offset=".86" stop-color="#500010" stop-opacity="0"/><stop offset="1" stop-color="#400015" stop-opacity=".4"/></linearGradient>
+<pattern id="paper" width="50" height="54" patternUnits="userSpaceOnUse"><g stroke="#ffcc70" fill="none" stroke-width="1.2"><svg x="6" y="3" width="17" height="17"><use href="#flake"/></svg><svg x="32" y="30" width="12" height="12"><use href="#flake"/></svg></g></pattern>
+</defs>
+<g class="bottom">
+<rect x="51" y="121" width="218" height="133" rx="5" fill="url(#red)"/>
+<rect x="51" y="121" width="218" height="133" rx="5" fill="url(#paper)" opacity=".6"/>
+<path fill="url(#silk)" d="M142 122h36v132h-36z"/>
+<rect x="51" y="121" width="218" height="133" rx="5" fill="url(#shine)"/>
+</g>
+<g class="lid">
+<rect x="41" y="89" width="238" height="43" rx="5" fill="url(#red)" stroke="#ff7f66"/>
+<path fill="url(#silk)" d="M138 89h44v43h-44z"/>
+<g id="bow">
+<path d="M160 89C136 17 70-2 57 51S127 94 160 89" fill="url(#silk)"/>
+<path d="M148 85Q64 37 61 65T148 85" fill="#9d440d"/>
+<path d="M160 85C115 87 121 131 78 146l32 5 8 24c32-36 17-64 42-90" fill="url(#silk)"/>
+</g>
+<use href="#bow" transform="translate(320 0) scale(-1 1)"/>
+<rect x="140" y="63" width="40" height="32" rx="11" fill="url(#silk)"/>
+</g></svg>
+</div>
+<h2 tabindex="-1">Кроссворд разгадан!</h2>
+<p>Все 13 слов на месте. Пора открыть подарок.</p>
+<button class="primary" id="unwrap"><svg><use href="#gift"/></svg>Распаковать подарок</button>
+</section>
+<section id="greeting" class="page" hidden>
+<svg class="snowEmblem"><use href="#flake"/></svg>
+<h2 tabindex="-1">С Новым годом!</h2>
+<p>Дорогая Наталья Викторовна, пусть в 2027 году редкоземельными остаются только металлы, а поводы для радости встречаются каждый день.</p>
+<p>Желаю красивых экспериментов, любопытных студентов и долгих вечеров с близкими за чашкой чая.</p>
+<div class="signed">Ваш Тайный Санта</div>
+<a id="voucher" class="primary" hidden rel="noopener noreferrer" target="_blank"><svg><use href="#gift"/></svg>Открыть «Золотое Яблоко»</a>
+<form id="keyForm" hidden>
+<label for="key">Для подарка нужна полная ссылка от Санты. Вставьте её или ключ после знака #.</label>
+<div class="keyRow"><input id="key" type="password" placeholder="Ссылка или ключ" autocomplete="off" required><button class="primary">Открыть</button></div>
+<div id="keyMessage" role="status"></div>
+</form>
+<button class="restart" id="restart">Пройти заново</button>
+</section>
+</main>
+<dialog id="resetDialog"><h2>Начать сначала?</h2><p>Все ответы в кроссворде будут стёрты.</p><form method="dialog"><button class="restart">Отмена</button><button value="yes" class="primary">Начать заново</button></form></dialog>
+</body></html>
