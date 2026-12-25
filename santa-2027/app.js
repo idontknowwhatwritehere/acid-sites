@@ -113,11 +113,13 @@ const panels=groups.map((list,d)=>{
     return b
   })
   panel.input.onfocus=()=>{focused=d;render()}
-  panel.input.oninput=()=>{
+  panel.input.oninput=e=>{
     drafts[panel.index]=panel.input.value
     panel.msg.textContent=''
     render()
+    if(!e.isComposing && normalize(panel.input.value,panel.index)===words[panel.index])check(panel)
   }
+  panel.input.oncompositionend=()=>panel.input.oninput({isComposing:false})
   panel.hint.onclick=()=>hint(panel)
   panel.skip.onclick=()=>advance(panel)
   panel.form.onsubmit=e=>{e.preventDefault();check(panel)}
@@ -211,7 +213,8 @@ function hint(p){
   const path=paths[p.index],pos=path.find(x=>!known(x))
   if(pos===undefined){
     p.input.value=drafts[p.index]=words[p.index]
-    p.msg.textContent='Все буквы на месте. Проверьте ответ.'
+    check(p)
+    return
   }else{
     hints.add(pos)
     replay(tiles.get(pos).cell,[{transform:'scale(1)'},{transform:'scale(1.17)'},{transform:'scale(1)'}],460)
