@@ -1,6 +1,13 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Формула праздника · 2027</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#fffae7;background:radial-gradient(ellipse at 50% 30%,#195754,#052d30 78%);font:17px/1.5 system-ui;text-align:center;min-height:100svh;display:grid;place-items:center;padding:30px 18px}main{width:min(100%,590px);position:relative}canvas{position:fixed;inset:0;pointer-events:none}small{font:bold 12px system-ui;letter-spacing:3px;color:#ffda92;text-transform:uppercase}h1,h2{font:normal clamp(39px,7vw,68px)/1.04 Georgia;margin:20px 0;letter-spacing:-.04em}h2{font-size:clamp(28px,5vw,41px);line-height:1.16}p{margin:18px auto 26px;max-width:455px;color:#d4e8df}button,a,input{display:inline-block;font:600 16px system-ui;padding:16px 27px;background:#ffda92;color:#163737;border:1px solid transparent;border-radius:32px;text-decoration:none;cursor:pointer}button:hover,a:hover{filter:brightness(1.12);transform:translateY(-2px)}.option{display:block;width:100%;margin:10px auto;background:#ffffff0b;border-color:#ffffff48;color:inherit;max-width:410px}.option:hover,.right{background:#246858;border-color:#98edbe}.wrong{background:#783d3a}footer{margin-top:32px;font:italic 20px Georgia;color:#ffda92}svg{display:block;margin:10px auto;width:min(78vw,310px);height:min(33svh,265px)}progress{display:block;width:80%;height:7px;accent-color:#ffd98e;margin:20px auto}input{width:100%;margin-bottom:12px;background:white}
+.playing{width:min(100%,1080px)}.game{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;gap:4%;margin-top:24px}
+#board{display:grid;grid-template-columns:repeat(17,1fr);gap:2px;container-type:inline-size}
+.tile{border:0;border-radius:10%;padding:0;position:relative;aspect-ratio:1;background:#fff9e9;font-size:3cqw;line-height:1;padding-top:1cqw}
+.tile sup{position:absolute;top:3%;left:5%;font:600 1.55cqw Arial}.filled{background:#a1e4ce}.active{background:#ffcb71}.tile:hover{background:#ffe5a7}
+.nav{display:flex;align-items:center;justify-content:space-between}.nav button,#hint{color:#ffda92;background:transparent;border-color:#ffda9270}
+.game button:not(.tile){padding:12px 16px}.game h2{font-size:clamp(23px,2.4vw,32px);line-height:1.2}.mask{font:bold 20px monospace;margin:14px auto;color:#ffda92}#msg{color:#ffda92;margin-top:10px}
+@media(max-width:780px){body:has(.playing){padding:14px 8px}.game{display:block;margin:10px auto;max-width:460px}#board{max-width:min(100%,49svh);margin:0 auto 10px;gap:1px}.game progress{margin:6px auto}.game h2{margin:8px;font-size:21px}.game button:not(.tile){padding:10px 12px;font-size:15px}.mask{margin:8px}.game input{padding:12px 16px}.playing footer{margin-top:14px}}
 </style>
 <canvas></canvas><main><small>✦　 Новогодняя почта　 2027　 ✦</small>
 <svg viewBox="0 0 300 260" aria-hidden="true">
@@ -14,30 +21,82 @@
 <path d="M135 93H165M140 94V130L108 185Q99 202 118 202H182Q201 202 192 185L160 130V94" stroke="#fffbea" stroke-width="4" fill="#124747" stroke-linejoin="round"/>
 <path d="M116 183L130 158Q148 166 171 157L186 185Q192 196 179 196H121Q108 196 116 183" fill="#ed604a"/>
 <g fill="#fff9db"><circle cx="145" cy="181" r="4"/><circle cx="157" cy="170" r="3"/><circle cx="150" cy="146" r="5"/><circle cx="150" cy="125" r="2"/><circle cx="186" cy="102" r="3"/><circle cx="113" cy="105" r="3"/><circle cx="223" cy="135" r="2"/><path d="M60 198Q90 187 140 204T239 198A104 104 0 0 1 60 198"/></g><use href="#star" x="150" y="69"/></svg>
-<section aria-live="polite"><h1>Наталье<br>Викторовне</h1><p>В лаборатории Тайного Санты перепутались этикетки. Поможете вернуть их на место? За пять вопросов доберёмся до подарка.</p><button onclick="ask()">Начать эксперимент　 →</button></section>
+<section aria-live="polite"><h1>Наталье<br>Викторовне</h1><p>Не всё так просто. Чтобы дойти до подарка, нужно найти путь.</p><button onclick="start()">Найти путь　 →</button></section>
 <footer>С теплом, Ваш Тайный Санта</footer></main>
 <script>
 const c=document.querySelector('canvas'),ctx=c.getContext('2d')
 function snow(){c.width=innerWidth;c.height=innerHeight;for(let i=0;i<130;i++){ctx.fillStyle='rgba(255,255,255,'+Math.random()*.55+')';ctx.beginPath();ctx.arc(Math.random()*c.width,Math.random()*c.height,Math.random()*1.8,0,7);ctx.fill()}}
 onresize=snow;snow()
-const quiz=[
-['На этикетке осталось только HOOC–COOH. Что в колбе?','Щавелевая','Малоновая','Янтарная','У щавелевой кислоты две карбоксильные группы связаны напрямую.'],
-['Какую кислоту Санта зашифровал формулой HOOC–(CH₂)₄–COOH?','Адипиновая','Глутаровая','Пропионовая','Между двумя группами COOH у адипиновой кислоты четыре звена CH₂.'],
-['У какой кислоты сразу три карбоксильные группы?','Лимонная','Яблочная','Винная','У лимонной их три, а у яблочной и винной по две.'],
-['Санта ищет редкоземельный металл для магнита на холодильник. Какой символ ему нужен?','Nd','Ni','Nb','Nd — неодим. Он входит в состав мощных магнитов Nd–Fe–B.'],
-['Как перенести ионы лантаноидов из водной фазы в органическую с помощью экстрагента?','Жидкостной экстракцией','Фильтрованием','Перегонкой','Экстрагент связывает ионы и помогает им перейти в другую фазу. А теперь извлечём подарок!']]
 const s=document.querySelector('section')
-let i=0
-function ask(){
+const words='ЩАВЕЛЕВАЯ ЯНТАРНАЯ ЯБЛОЧНАЯ ГЛУТАРОВАЯ УКСУСНАЯ МУРАВЬИНАЯ МИНДАЛЬНАЯ ЛИМОННАЯ МАЛОНОВАЯ ПРОПИОНОВАЯ ВИННАЯ АДИПИНОВАЯ НЕОДИМ ЕВРОПИЙ ТЕРБИЙ'.split(' ')
+const clues=[
+'Какая простейшая дикарбоновая кислота образует соли оксалаты?',
+'Какая кислота дала название сукцинатам и по-русски названа в честь солнечного камня?',
+'Какая кислота придаёт кислинку антоновке и образует малаты?',
+'Какая кислота скрывается за формулой HOOC–(CH₂)₃–COOH?',
+'Какая кислота придаёт столовому уксусу характерный запах?',
+'Какая карбоновая кислота содержит всего один атом углерода?',
+'Как называется ароматическая гидроксикислота C₆H₅–CH(OH)–COOH?',
+'Какая трёхосновная кислота образует цитраты?',
+'У какой кислоты между двумя группами COOH всего одна группа CH₂?',
+'Каково тривиальное название пропановой кислоты CH₃CH₂COOH?',
+'Какая кислота образует тартраты и содержится в винограде?',
+'Какую кислоту используют вместе с гексаметилендиамином для получения нейлона-6,6?',
+'Какой лантаноид обозначают Nd в составе сильных магнитов Nd₂Fe₁₄B?',
+'Какой лантаноид с атомным номером 63 назван в честь части света?',
+'Какой металл с символом Tb даёт зелёное свечение в люминофорах в виде ионов Tb³⁺?']
+const layout=[[4, 0, 0, 3], [12, 0, 1, 11], [0, 2, 1, 8], [2, 2, 1, 10], [6, 2, 0, 5], [6, 4, 1, 7], [8, 4, 0, 14], [9, 4, 1, 13], [16, 4, 1, 0], [2, 5, 0, 12], [4, 7, 0, 9], [14, 7, 1, 1], [0, 10, 0, 2], [7, 12, 0, 6], [7, 14, 0, 4]]
+const paths=layout.map(([x,y,d,i])=>Array.from(words[i],(_,j)=>x+17*y+j*(d?17:1)))
+let done=new Set(),shown={},current=0
+const saveKey='santa-cross-27-v1'
+try{done=new Set(JSON.parse(localStorage.getItem(saveKey)||'[]').filter(i=>Number.isInteger(i)&&i>=0&&i<15))}catch{}
+const get=id=>document.getElementById(id)
+function start(){
+document.querySelector('svg').hidden=true
 document.querySelector('svg').style.display='none'
-let [q,a,b,d,why]=quiz[i]
-s.innerHTML='<small>Опыт 0'+(i+1)+' / 05</small><progress max="5" value="'+(i+1)+'"></progress><h2>'+q+'</h2>'
-let opts=[a,b,d,...[['Уксусная'],['Муравьиная'],['Миндальная'],[],[]][i]]
-for(let j=opts.length-1;j>0;j--){let k=Math.floor(Math.random()*(j+1));[opts[j],opts[k]]=[opts[k],opts[j]]}
-for(let x of opts){let btn=document.createElement('button');btn.className='option';btn.textContent=x;s.append(btn);btn.onclick=()=>{
-for(let o of s.querySelectorAll('button')){o.disabled=true;if(o.textContent===a)o.classList.add('right')}
-if(x!==a)btn.classList.add('wrong')
-s.insertAdjacentHTML('beforeend','<p>'+(x===a?'Точно! ':'Санта сверился с записями. ')+why+'</p><button onclick="++i<5?ask():finish()">'+(i===4?'Распаковать подарок':'Дальше　 →')+'</button>')}}
+document.querySelector('main').className='playing'
+document.querySelector('main>small').textContent='Химический кроссворд'
+s.removeAttribute('aria-live')
+s.innerHTML='<div class="game"><div id="board"></div><div><small id="score"></small><progress max="15" id="bar"></progress><div id="panel"></div></div></div>'
+select(Math.max(0,paths.findIndex((_,i)=>!done.has(i))))
+}
+function select(n){
+current=n
+const [x,y,d,i]=layout[n],word=words[i],letters={}
+paths.forEach((path,k)=>path.forEach((pos,j)=>{if(done.has(k)||shown[pos])letters[pos]=words[layout[k][3]][j]}))
+get('score').textContent='Разгадано '+done.size+' из 15'
+get('bar').value=done.size
+const board=get('board');board.replaceChildren()
+for(const pos of new Set(paths.flat())){
+let cell=document.createElement('button'),ids=paths.flatMap((p,k)=>p.includes(pos)?[k]:[]),num=paths.findIndex(p=>p[0]===pos)+1
+cell.className='tile'+(letters[pos]?' filled':'')+(paths[n].includes(pos)?' active':'')
+cell.style.gridArea=(1+Math.floor(pos/17))+' / '+(1+pos%17)
+cell.innerHTML=(num?'<sup>'+num+'</sup>':'')+(letters[pos]||'')
+cell.setAttribute('aria-label','Вопрос '+ids.map(k=>k+1).join(' или '))
+cell.tabIndex=num?0:-1
+cell.onclick=()=>select(ids.find(k=>k!==current)??ids[0])
+board.append(cell)
+}
+let panel=get('panel')
+if(done.size===15){
+panel.innerHTML='<h2>Путь найден!</h2><p>Все пятнадцать слов на месте. Осталось развязать ленту.</p><button id="openGift">Распаковать подарок</button>'
+get('openGift').onclick=()=>{document.querySelector('main').className='';document.querySelector('main>small').textContent='✦　 2027　 ✦';finish()}
+return}
+panel.innerHTML='<div class="nav"><button id="prev" aria-label="Предыдущий вопрос">←</button><b>'+(n+1)+'. По '+(d?'вертикали':'горизонтали')+'</b><button id="next" aria-label="Следующий вопрос">→</button></div><h2>'+clues[i]+'</h2><div class="mask">'+paths[n].map(p=>letters[p]||'·').join(' ')+'</div>'+
+(done.has(n)?'<p>Верно! '+word+'</p><button id="skip">К следующему слову</button>':'<form><input id="answer" aria-label="Ответ" autocomplete="off" placeholder="'+(i<12?'Без слова «кислота»':'Название металла')+' · '+word.length+' букв"><button>Проверить</button> <button type="button" id="hint">Открыть букву</button></form><div role="status" id="msg"></div>')
+get('prev').onclick=()=>select((n+14)%15)
+get('next').onclick=()=>select((n+1)%15)
+function advance(){for(let k=1;k<=15;k++)if(!done.has((n+k)%15))return select((n+k)%15);select(n)}
+if(done.has(n)){get('skip').onclick=advance;return}
+get('hint').onclick=()=>{let p=paths[n].find(p=>!letters[p]);if(p===undefined){get('answer').value=word;return}
+let draft=get('answer').value;shown[p]=true;select(n);get('answer').value=draft}
+panel.querySelector('form').onsubmit=e=>{
+e.preventDefault()
+if(get('answer').value.toUpperCase().replace(/КИСЛОТА|\s/g,'')!==word){get('msg').textContent='Пока не совпало. Проверьте пересечения или откройте букву.';get('answer').select();return}
+done.add(n)
+try{localStorage.setItem(saveKey,JSON.stringify([...done]))}catch{}
+advance()
+}
 }
 async function finish(key=location.hash.slice(1)){
 s.innerHTML='<h1>С Новым годом!</h1><p>Дорогая Наталья Викторовна, пусть в 2027 году редкоземельными остаются только металлы, а поводы для радости встречаются каждый день. Желаю красивых экспериментов, любопытных студентов и долгих вечеров с близкими за чашкой чая.</p>'
