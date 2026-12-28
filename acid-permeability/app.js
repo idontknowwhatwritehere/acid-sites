@@ -1,6 +1,6 @@
 // The original series and saved selections match HexBn exactly.
 const originalCarrier='HexBn';
-const carriers=['Hex','Bu','i‑Bu'].flatMap(prefix=>['Me','Et','Bn'].map(suffix=>prefix+suffix)).concat('ТОФО');
+const carriers=['Hex','Bu','i‑Bu'].flatMap(prefix=>['Me','Et','Bn'].map(suffix=>prefix+suffix)).concat('ТОФО','ТБФ','Холостые');
 const key='hexbn-experiment-v1';
 const base={vd:80,vr:30,cd:0.01,cr:0,area:10.57309};
 const fields=[['vd','Объём донора, мл'],['vr','Объём приёмника, мл'],['cd','C донора при t = 0, М'],['cr','C приёмника при t = 0, М'],['area','Площадь мембраны, см²']];

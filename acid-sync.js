@@ -14,7 +14,7 @@ function startAcidSync(section,read,apply,legacy){
  const input=dialog.querySelector('input'),[cancel,enter]=dialog.querySelectorAll('button'),error=dialog.querySelector('[role=alert]');
  let token='',doc,sha,base,busy=false,dirty=false,timer,conflict=false;
  const say=t=>status.textContent=t;
- const pointSelector='input[type=checkbox]:is([aria-label^="Учитывать интервал"],[aria-label^="Учитывать точку"],[aria-label^="Использовать стандарт"],#repro-series input)';
+ const pointSelector='input[type=checkbox]:is([aria-label^="Учитывать интервал"],[aria-label^="Учитывать точку"],[aria-label^="Использовать стандарт"],#repro-series input,.series-toggle)';
  const reset=document.createElement('button');
  reset.type='button';reset.hidden=true;reset.textContent='Сбросить выбор';
  bar.insertBefore(reset,refresh);

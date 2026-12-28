@@ -112,7 +112,7 @@ function excelAcidSheet(carrier,acid,indices,modes,cal,includeExcluded){
 function buildPermeabilityExcel(selection){
   excelNames.clear();
   const carrier=selection.carriers[0];
-  const sheets=selection.acids.map(acid=>excelAcidSheet(carrier,acid,seriesIndices(carrier,acid),
+  const sheets=selection.acids.map(acid=>excelAcidSheet(carrier,acid,seriesIndices(carrier,acid).filter(i=>selection.includeExcluded||!excludedFromRepro(carrier,acid).includes(i)),
     selection.modes,calibration(acid),selection.includeExcluded??false));
   return {sheets};
 }

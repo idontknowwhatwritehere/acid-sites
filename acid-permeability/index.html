@@ -169,7 +169,13 @@
 .fx-single .number-with-label{max-width:100%}
 #formula-selection{margin-bottom:0}
 @media(max-width:600px){#fx-pick{flex:1}#fx-controls .fx-pk{width:100%}#fx-controls{padding:8px}}
-.top h1 .acid-home{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;border-radius:7px;vertical-align:middle}.acid-home svg{flex:none}.top h1 .acid-home:hover{color:#bcebdc}.acid-home:focus-visible{outline:2px solid #bcebdc;outline-offset:4px}@media(max-width:540px){.acid-home svg{width:28px;height:28px}}</style></head><body>
+.top h1 .acid-home{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;border-radius:7px;vertical-align:middle}.acid-home svg{flex:none}.top h1 .acid-home:hover{color:#bcebdc}.acid-home:focus-visible{outline:2px solid #bcebdc;outline-offset:4px}@media(max-width:540px){.acid-home svg{width:28px;height:28px}}.series-switch{display:flex;align-items:center;margin-left:auto;gap:6px;cursor:pointer;font-size:13px;font-weight:600}
+.series-switch .series-toggle{width:17px;height:17px;accent-color:#087c71;cursor:pointer;margin:0}
+.series-source{flex-basis:100%;font-size:12px;color:#516477}
+.series-off .scroller,.series-off .hex-foot{opacity:.55}
+.series-off .series-switch{color:#8f341f}
+#carrier-tabs{flex-wrap:wrap}
+</style></head><body>
 <header class="top">
 <div class="top-inner">
 <h1><a class="acid-home" href="https://idontknowwhatwritehere.github.io/acid-sites/" title="На главную" aria-label="Проницаемость кислот — на главную"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="9" fill="#bcebdc"/><path d="M9 24Q13 19 18 21T26 21L29 27L26 29H10L7 27Z" fill="#27ae99"/><path d="M13 7h10m-8 0v8L7.8 26a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L21 15V7M12 20.5q3-1.5 6 0t6 0" stroke="#103e43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="25" r="1.5" fill="white"/><circle cx="21" cy="24" r="1" fill="white"/></svg>Проницаемость кислот</a></h1>
@@ -281,7 +287,7 @@
 <fieldset><legend>Режимы расчёта</legend><div class="excel-group-actions" data-picker="excel-modes"><button class="action secondary" type="button" data-all="true">Выбрать все</button><button class="action secondary" type="button" data-all="false">Снять выбор</button></div><div id="excel-modes" class="excel-options"></div></fieldset>
 <fieldset><legend>Переносчики</legend><div class="excel-group-actions" data-picker="excel-carriers"><button class="action secondary" type="button" data-all="true">Выбрать все</button><button class="action secondary" type="button" data-all="false">Снять выбор</button></div><div id="excel-carriers" class="excel-options"></div></fieldset>
 <fieldset><legend>Кислоты</legend><div class="excel-group-actions" data-picker="excel-acids"><button class="action secondary" type="button" data-all="true">Выбрать все</button><button class="action secondary" type="button" data-all="false">Снять выбор</button></div><div id="excel-acids" class="excel-options"></div></fieldset>
-<label><input id="excel-include-excluded" type="checkbox"> Включить скрытые точки в графики и расчёты Excel</label>
+<label><input id="excel-include-excluded" type="checkbox"> Включить исключённые серии и точки в графики и расчёты Excel</label>
 <p class="hex-foot">Для каждого переносчика создаётся отдельная книга. Несколько книг скачиваются в ZIP-архиве.</p>
 <p id="excel-status" class="error" role="status"></p>
 <div class="dialog-actions"><button class="action secondary" id="cancel-excel" type="button">Отмена</button><button class="action" type="submit">Скачать Excel</button></div>
@@ -292,4 +298,4 @@
 <p>Первый столбец — минуты, второй — мкСм/см. Вставка заменяет строки выбранной серии. Можно включить строку заголовков.</p><p id="paste-error" role="alert"></p>
 <div class="dialog-actions"><button type="button" class="action secondary" id="paste-cancel">Отмена</button><button type="submit" class="action">Заменить таблицу</button></div></form></dialog>
 <div class="formula-tooltip" id="formula-tooltip" role="tooltip" hidden></div>
-<script src="data.js?v=books10"></script><script src="model.js"></script><script src="formulas.js?v=sheet21fx"></script><script src="plots.js?v=expblank1"></script><script src="comparison.js?v=seriesmean1"></script><script src="reproducibility.js?v=seriesmedian1"></script><script src="excel-workbook.js"></script><script src="excel-export.js"></script><script src="../acid-sync.js?v=guest2"></script><script src="app.js?v=books9"></script></body></html>
+<script src="data.js?v=sets12"></script><script src="model.js"></script><script src="formulas.js?v=sheet21fx"></script><script src="plots.js?v=expblank1"></script><script src="comparison.js?v=sets12"></script><script src="reproducibility.js?v=seriesmedian1"></script><script src="excel-workbook.js"></script><script src="excel-export.js?v=sets12"></script><script src="../acid-sync.js?v=sets12"></script><script src="app.js?v=sets12"></script></body></html>

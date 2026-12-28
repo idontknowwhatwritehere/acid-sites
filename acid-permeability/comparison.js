@@ -38,10 +38,10 @@ function seriesCVColor({count,cv}){
 }
 function paintHeaderTabs(cal){
   const current=headerRuns(carrier,acid,cal);
-  const colors=groups=>groups.map(({run})=>seriesQuality(run).color);
+  const colors=(groups,name)=>selectedReproGroups(groups,new Set(excludedFromRepro(name,acid))).map(({run})=>seriesQuality(run).color);
   for(const button of el('carrier-tabs').children){
     const name=button.dataset.key;
-    paintHeaderOption(button,name===carrier,colors(name===carrier?current:headerRuns(name,acid,cal)));
+    paintHeaderOption(button,name===carrier,colors(name===carrier?current:headerRuns(name,acid,cal),name));
   }
   for(const button of el('acid-tabs').children){
     const name=button.dataset.key;
@@ -67,25 +67,28 @@ function paintHeaderTabs(cal){
 }
 let comparisonSelection=null;
 function showComparison(groups){
+  const excludedSeries=new Set(excludedFromRepro());
+  const active=selectedReproGroups(groups,excludedSeries);
+  if(excludedSeries.has(comparisonSelection?.index))comparisonSelection=null;
   const plot=el('comparison-plot');
   if(plot.nextElementSibling?.classList.contains('legend'))plot.nextElementSibling.remove();
   plot.replaceChildren();
   const mode=gradientModes[selectedGradientMode];
   el('comparison-mode').textContent=mode.label;
-  el('comparison-cv').replaceChildren(...groups.filter(({run})=>run.intervals.size).map(({index,run})=>{
+  el('comparison-cv').replaceChildren(...active.map(({index,run})=>{
     const cv=run.summary.cv;
     const badge=node('span','Серия '+(index+1)+' · CV '+(Number.isFinite(cv)?fmt(cv)+'%':'—'));
     badge.className='metric';badge.title='Внутрисерийный коэффициент вариации';
     return badge;
   }));
-  const lines=groups.filter(({run})=>run.intervals.size).map(({index,run})=>{
+  const lines=active.map(({index,run})=>{
     const series={label:'Серия '+(index+1)+' · R² '+fmt(intervalTrendR2(run),6),color:seriesColor(index),
       dash:(4+2*(index%6))+' '+(3+2*Math.floor(index/6))};
     const points=Array.from(run.intervals.values(),p=>({...p,y:p.p,series,comparisonIndex:index}));
     return {series,points};
   });
   const points=lines.flatMap(line=>line.points);
-  const excludedSeries=new Set(excludedFromRepro());
+
   const references=lines.flatMap(({series,points})=>{
     const index=points[0].comparisonIndex;
     if(excludedSeries.has(index))return [];
@@ -117,7 +120,23 @@ function comparisonTable(index,run){
   section.style.setProperty('--series-color',seriesColor(index));
   const head=node('div');head.className='card-head formula-card-header';
   const title=node('h3','Серия '+(index+1));title.className='series-label';
-  head.append(title);
+  const enabled=!excludedFromRepro().includes(index);
+  const toggle=node('input');toggle.type='checkbox';toggle.className='series-toggle';
+  toggle.checked=enabled&&run.summary.count>0;
+  toggle.disabled=!run.summary.count;
+  toggle.setAttribute('aria-label','Учитывать серию '+(index+1));
+  toggle.onchange=()=>{
+    const focused=document.activeElement===toggle;
+    const picker=el('repro-series').querySelector('input[data-index="'+index+'"]');
+    if(picker&&picker.checked!==toggle.checked)picker.click();
+    if(focused)el('comparison-tables').querySelector('[data-index="'+index+'"] .series-toggle')?.focus({preventScroll:true});
+  };
+  const label=node('label');label.className='series-switch';
+  label.append(toggle,node('span',!run.summary.count?'Нет интервалов':enabled?'Учитывать':'Исключена'));
+  section.classList.toggle('series-off',!enabled);
+  head.append(title,label);
+  const source=runs()[index]?.source;
+  if(source)head.append(Object.assign(node('small',source),{className:'series-source'}));
   const scroller=node('div');scroller.className='scroller';
   const table=node('table');table.className='comparison-series-table';
   table.setAttribute('aria-label','Замеры серии '+(index+1));
@@ -141,7 +160,7 @@ function comparisonTable(index,run){
     tr.title=interval.span??'Точка интервала исключена';
     const time=node('th',fmt(interval.x));time.scope='row';
     tr.append(time,node('td',fmt(interval.p)));
-    const include=node('input');include.type='checkbox';include.checked=!interval.excluded;
+    const include=node('input');include.type='checkbox';include.checked=enabled&&!interval.excluded;include.disabled=!enabled;
     include.setAttribute('aria-label','Учитывать точку для интервала до замера '+(interval.i+1)+' в серии '+(index+1));
     include.onchange=()=>{
       const focused=document.activeElement===include;
@@ -172,5 +191,5 @@ function showComparisonPoint(groups){
   }
   el('comparison-point').textContent=interval?
     'Серия '+(index+1)+' · '+interval.span+' · Pᵢ '+formulaValue(interval.p,'см/с'):
-    'Снятие галочки исключает только точку выбранного интервала.';
+    'Галочка в заголовке включает всю серию в сравнение. Выбор отдельных интервалов сохраняется.';
 }
