@@ -1,5 +1,6 @@
-const originalCarrier='i‑BuBn';
-const carriers=['Hex','Bu','i‑Bu'].flatMap(prefix=>['Me','Et','Bn'].map(suffix=>prefix+suffix));
+// The original series and saved selections match HexBn exactly.
+const originalCarrier='HexBn';
+const carriers=['Hex','Bu','i‑Bu'].flatMap(prefix=>['Me','Et','Bn'].map(suffix=>prefix+suffix)).concat('ТОФО');
 const key='hexbn-experiment-v1';
 const base={vd:80,vr:30,cd:0.01,cr:0,area:10.57309};
 const fields=[['vd','Объём донора, мл'],['vr','Объём приёмника, мл'],['cd','C донора при t = 0, М'],['cr','C приёмника при t = 0, М'],['area','Площадь мембраны, см²']];
@@ -45,7 +46,7 @@ if(state.sync?.records) updateSheetConstants(state.sync.records);
 const records=()=>state.sync?.records??fallbackSheets;
 const emptyRun={rows:[]};
 function runs(name=carrier,acidName=acid){
-  const initial=name===originalCarrier&&Object.hasOwn(experiments,acidName)?experiments[acidName]:[];
+  const initial=measurementsByCarrier[name]?.[acidName]??[];
   const edits=carrierData(name).edits?.[acidName];
   return Array.from({length:Math.max(1,initial.length,edits?.length??0)},(_,i)=>initial[i]??emptyRun);
 }
@@ -63,7 +64,7 @@ function params(name=carrier,index=series,acidName=acid){
 function rawRows(name=carrier,index=series,acidName=acid){
   return carrierData(name).edits?.[acidName]?.[index]??runs(name,acidName)[index]?.rows??[];
 }
-// Zero-based measurement rows unchecked on the original i-BuBn site.
+// Zero-based measurement rows unchecked on the original HexBn measurements.
 const initialExclusions={"Адипиновая":[[],[0,1,2,3],[0,1,2]],"Винная":[[3],[6],[]],"Глутаровая":[[11],[5,6],[11]],"Лимонная":[[1,2,3,4,5,6,7,8],[3],[0,1,2,8],[]],"Малоновая":[[],[],[7,8,9,10,11]],"Миндальная":[[1,10,11],[1,2,3],[1,2,3]],"Муравьиная":[[1,2,3],[11],[]],"Пропионовая":[[7,8],[8],[1,2,3,4,5,6,7,8,9,10,11]],"Уксусная":[[9,10,11],[10],[1,8,9,10,11]],"Щавелевая":[[],[],[]],"Яблочная":[[],[5,6,7,11],[10,11]],"Янтарная":[[1],[1,2]]};
 function excludedRows(name=carrier,index=series,acidName=acid){
   const data=carrierData(name);
@@ -106,7 +107,7 @@ function mountHeaderOptions(id,options,pick){
   }));
 }
 function mount(){
-  acids=[...new Set([...Object.keys(experiments),...Object.keys(records())])].sort((a,b)=>a.localeCompare(b,'ru'));
+  acids=[...new Set([...Object.values(measurementsByCarrier).flatMap(Object.keys),...Object.keys(records())])].sort((a,b)=>a.localeCompare(b,'ru'));
   if(!acids.includes(acid))acid=acids[0];
   comparisonSelection=null;
   const indices=seriesIndices();
@@ -131,7 +132,7 @@ function mount(){
   el('permeability-view').setAttribute('aria-pressed',String(!cal&&!compare));
   const ref=runs()[series]??emptyRun;
   const edited=Array.isArray(carrierData(carrier).edits?.[acid]?.[series]);
-  el('provenance').textContent=cal?'i‑BuBn':edited?'Изменено в браузере':ref.start?'Кислоты1.xlsx · A'+ref.start+':B'+ref.end:'Нет исходных измерений';
+  el('provenance').textContent=cal?'i‑BuBn':edited?'Изменено в браузере':ref.source||'Нет исходных измерений';
   el('sheet-title').textContent=cal?'Калибровочные стандарты':'Измерения '+carrier;
   el('parameters').replaceChildren(...fields.map(([id,label])=>{
     const field=node('label',label), input=node('input');
