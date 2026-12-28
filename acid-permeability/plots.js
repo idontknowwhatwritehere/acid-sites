@@ -94,7 +94,7 @@ function renderHexPlot(host,{points,line,references=[],xlabel,series=[],onSelect
   draw('path',{class:'axis',fill:'none',d:'M103 25V268H650'});
   if(line)draw('line',{class:'trend',x1:x(xmin),y1:y(lineY[0]),x2:x(xmax),y2:y(lineY[1])});
   for(const item of series){
-    const samples=valid.filter(p=>p.series===item).sort((a,b)=>a.x-b.x);
+    const samples=valid.filter(p=>!p.excluded&&p.series===item).sort((a,b)=>a.x-b.x);
     if(samples.length>1)draw('polyline',{points:samples.map(p=>x(p.x)+','+y(p.y)).join(' '),
       fill:'none',stroke:item.color,'stroke-width':2,'stroke-dasharray':item.dash});
   }
@@ -105,10 +105,11 @@ function renderHexPlot(host,{points,line,references=[],xlabel,series=[],onSelect
     const tip=document.createElementNS(ns,'title');tip.textContent=ref.label;medianLine.append(tip);
   }
   for(const p of valid){
-    const label=[p.i===undefined?'':('Строка '+(p.i+1)),p.span,p.series?.label,xlabel+' '+plotNumber(p.x),ylabel+' '+plotNumber(p.y),p.outside?'Экстраполяция':''].filter(Boolean).join(' · ');
+    const label=[p.i===undefined?'':('Строка '+(p.i+1)),p.span,p.series?.label,xlabel+' '+plotNumber(p.x),ylabel+' '+plotNumber(p.y),p.outside?'Экстраполяция':'',p.zInfo].filter(Boolean).join(' · ');
     const attrs={class:'hex-plot-point',cx:x(p.x),cy:y(p.y),r:5,fill:p.series?.color??(p.outside?'#d96913':'#1c5395'),'aria-label':label};
     if(p.i!==undefined)Object.assign(attrs,{tabindex:0,role:'button','data-row':p.i});
     if(p.comparisonIndex!==undefined)attrs['data-comparison-index']=p.comparisonIndex;
+    if(p.excluded)Object.assign(attrs,{fill:'white',stroke:p.auto?'#be3d25':'#77828c','stroke-width':2.5});
     const dot=draw('circle',attrs);
     const tip=document.createElementNS(ns,'title');tip.textContent=label;dot.append(tip);
     if(p.i!==undefined){

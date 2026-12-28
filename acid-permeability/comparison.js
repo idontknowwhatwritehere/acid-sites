@@ -1,3 +1,47 @@
+let autoZ=true;
+try{autoZ=localStorage.getItem('acid-auto-z')!=='off'}catch{}
+const keptZ=new Set();
+function comparisonRun(cal,name,index,acidName){
+  if(view!=='comparison')return permeability(cal,selectedGradientMode,name,index,acidName);
+  const run=permeability(cal,selectedGradientMode,name,index,acidName,{includeExcluded:true});
+  const manual=new Set(excludedRows(name,index,acidName));
+  const values=Array.from(run.intervals.values(),p=>p.p);
+  const m=seriesMedian(values),mad=seriesMedian(values.map(p=>Math.abs(p-m)));
+  const key=JSON.stringify([name,acidName,index,run.mode,values]);
+  run.allIntervals=run.intervals;
+  run.intervals=new Map();
+  for(const p of run.allIntervals.values()){
+    p.z=mad>0?0.6745*(p.p-m)/mad:null;
+    p.flag=Math.abs(p.z)>3.5;
+    p.keepKey=key+':'+p.i;
+    p.manual=manual.has(p.i);
+    p.auto=!p.manual&&autoZ&&p.flag&&!keptZ.has(p.keepKey);
+    p.excluded=p.manual||p.auto;
+    if(!p.excluded)run.intervals.set(p.i,p);
+    const status=p.manual?'Исключена вручную':p.auto?'Исключена по Z':p.flag?'Потенциальный выброс · учтена':'Учтена';
+    p.zInfo=(p.z===null?'Z не определён (MAD = 0)':'Z = '+zNumber(p.z)+' · |Z| '+(p.flag?'>':'≤')+' 3,5')+
+      ' · '+status+'\nM = '+formulaValue(m,'см/с')+' · MAD = '+formulaValue(mad,'см/с');
+  }
+  for(const row of run.rows)row.included=!manual.has(row.i);
+  run.summary=summarizeIntervals(run.intervals);
+  return run;
+}
+function zNumber(z){
+  return z===null?'—':Number(z.toPrecision(4)).toString().replace('.',',');
+}
+function updateZControls(active){
+  const points=active.flatMap(({run})=>[...run.allIntervals.values()]);
+  const button=el('auto-z');
+  button.setAttribute('aria-pressed',String(autoZ));
+  button.textContent='Автоисключение по Z · '+(autoZ?'вкл.':'выкл.');
+  button.onclick=()=>{
+    autoZ=!autoZ;
+    try{localStorage.setItem('acid-auto-z',autoZ?'on':'off')}catch{}
+    refresh();
+  };
+  el('z-count').textContent='|Z| > 3,5 у '+points.filter(p=>p.flag).length+' из '+points.length+
+    ' · Исключено автоматически: '+points.filter(p=>p.auto).length;
+}
 function seriesColor(index){return 'hsl('+Math.round(index*137.508%360)+' 63% 34%)';}
 const qualityColors=[
   ['#edf2f6','#c9d6e0'],
@@ -28,7 +72,7 @@ function paintHeaderOption(button,active,qualities,description){
 }
 function headerRuns(name,acidName,cal){
   return seriesIndices(name,acidName).map(index=>({
-    index,run:permeability(cal,selectedGradientMode,name,index,acidName)
+    index,run:comparisonRun(cal,name,index,acidName)
   }));
 }
 function seriesCVColor({count,cv}){
@@ -70,6 +114,7 @@ function showComparison(groups){
   const excludedSeries=new Set(excludedFromRepro());
   const active=selectedReproGroups(groups,excludedSeries);
   if(excludedSeries.has(comparisonSelection?.index))comparisonSelection=null;
+  updateZControls(active);
   const plot=el('comparison-plot');
   if(plot.nextElementSibling?.classList.contains('legend'))plot.nextElementSibling.remove();
   plot.replaceChildren();
@@ -84,7 +129,7 @@ function showComparison(groups){
   const lines=active.map(({index,run})=>{
     const series={label:'Серия '+(index+1)+' · R² '+fmt(intervalTrendR2(run),6),color:seriesColor(index),
       dash:(4+2*(index%6))+' '+(3+2*Math.floor(index/6))};
-    const points=Array.from(run.intervals.values(),p=>({...p,y:p.p,series,comparisonIndex:index}));
+    const points=Array.from(run.allIntervals.values(),p=>({...p,y:p.p,series,comparisonIndex:index}));
     return {series,points};
   });
   const points=lines.flatMap(line=>line.points);
@@ -92,7 +137,7 @@ function showComparison(groups){
   const references=lines.flatMap(({series,points})=>{
     const index=points[0].comparisonIndex;
     if(excludedSeries.has(index))return [];
-    const values=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)).map(p=>p.y);
+    const values=points.filter(p=>!p.excluded&&Number.isFinite(p.x)&&Number.isFinite(p.y)).map(p=>p.y);
     if(!values.length)return [];
     const center=medianComparison?seriesMedian(values):values.reduce((sum,value)=>sum+value,0)/values.length;
     const statistic=medianComparison?'медиана':'среднее арифметическое';
@@ -140,13 +185,13 @@ function comparisonTable(index,run){
   const scroller=node('div');scroller.className='scroller';
   const table=node('table');table.className='comparison-series-table';
   table.setAttribute('aria-label','Замеры серии '+(index+1));
-  const headers=['t, мин','Pᵢ, см/с','Учёт'];
+  const headers=['t, мин','Pᵢ, см/с','Z','Учёт'];
   const heading=table.createTHead().insertRow();
   heading.append(...headers.map(label=>{const cell=node('th',label);cell.scope='col';return cell;}));
   const body=table.createTBody();
-  const rows=[...run.intervals.values()];
+  const rows=[...run.allIntervals.values()];
   const ordered=run.rows.filter(row=>Number.isFinite(row.t)&&row.t>=0).sort((a,b)=>a.t-b.t);
-  for(const row of run.rows.filter(row=>!row.included)){
+  for(const row of run.rows.filter(row=>!row.included&&!run.allIntervals.has(row.i))){
     const position=ordered.indexOf(row);
     const start=ordered[position-1];
     const x=start&&run.mode!=='direct'?start.t+(row.t-start.t)/2:row.t;
@@ -157,14 +202,22 @@ function comparisonTable(index,run){
     const tr=body.insertRow();
     tr.dataset.row=interval.i;
     tr.dataset.excluded=String(Boolean(interval.excluded));
-    tr.title=interval.span??'Точка интервала исключена';
+    tr.title=interval.span?interval.span+'\n'+interval.zInfo:'Точка интервала исключена';
     const time=node('th',fmt(interval.x));time.scope='row';
-    tr.append(time,node('td',fmt(interval.p)));
+    const score=node('td',zNumber(interval.z??null));
+    if(interval.flag)score.className='z-flag';
+    if(interval.auto)tr.className='z-auto';
+    tr.append(time,node('td',fmt(interval.p)),score);
     const include=node('input');include.type='checkbox';include.checked=enabled&&!interval.excluded;include.disabled=!enabled;
     include.setAttribute('aria-label','Учитывать точку для интервала до замера '+(interval.i+1)+' в серии '+(index+1));
     include.onchange=()=>{
       const focused=document.activeElement===include;
-      setPointIncluded(index,interval.i,include.checked);
+      if(autoZ&&interval.flag){
+        if(include.checked)keptZ.add(interval.keepKey);
+        else keptZ.delete(interval.keepKey);
+        if(!interval.manual)refresh();
+        else setPointIncluded(index,interval.i,true);
+      }else setPointIncluded(index,interval.i,include.checked);
       if(focused)el('comparison-tables').querySelector('[data-index="'+index+'"] [data-row="'+interval.i+'"] input')?.focus({preventScroll:true});
     };
     tr.insertCell().append(include);
@@ -182,7 +235,7 @@ function comparisonTable(index,run){
 }
 function showComparisonPoint(groups){
   const index=comparisonSelection?.index,row=comparisonSelection?.row;
-  const interval=groups.find(group=>group.index===index)?.run.intervals.get(row);
+  const interval=groups.find(group=>group.index===index)?.run.allIntervals.get(row);
   for(const point of el('comparison-plot').querySelectorAll('[data-row]')){
     point.setAttribute('aria-pressed',String(Boolean(interval)&&Number(point.dataset.comparisonIndex)===index&&Number(point.dataset.row)===row));
   }
@@ -190,6 +243,6 @@ function showComparisonPoint(groups){
     tr.dataset.selected=String(Boolean(interval)&&Number(tr.closest('[data-index]').dataset.index)===index&&Number(tr.dataset.row)===row);
   }
   el('comparison-point').textContent=interval?
-    'Серия '+(index+1)+' · '+interval.span+' · Pᵢ '+formulaValue(interval.p,'см/с'):
+    'Серия '+(index+1)+' · '+interval.span+' · Pᵢ '+formulaValue(interval.p,'см/с')+' · '+interval.zInfo:
     'Галочка в заголовке включает всю серию в сравнение. Выбор отдельных интервалов сохраняется.';
 }
