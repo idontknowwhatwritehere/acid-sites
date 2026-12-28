@@ -33,14 +33,13 @@ function updateZControls(active){
   const points=active.flatMap(({run})=>[...run.allIntervals.values()]);
   const button=el('auto-z');
   button.setAttribute('aria-pressed',String(autoZ));
-  button.textContent='Автоисключение по Z · '+(autoZ?'вкл.':'выкл.');
+  button.textContent='Автоисключение · '+(autoZ?'вкл.':'выкл.');
   button.onclick=()=>{
     autoZ=!autoZ;
     try{localStorage.setItem('acid-auto-z',autoZ?'on':'off')}catch{}
     refresh();
   };
-  el('z-count').textContent='|Z| > 3,5 у '+points.filter(p=>p.flag).length+' из '+points.length+
-    ' · Исключено автоматически: '+points.filter(p=>p.auto).length;
+  el('z-count').textContent=autoZ?'Исключено автоматически: '+points.filter(p=>p.auto).length:'';
 }
 function seriesColor(index){return 'hsl('+Math.round(index*137.508%360)+' 63% 34%)';}
 const qualityColors=[
@@ -129,7 +128,7 @@ function showComparison(groups){
   const lines=active.map(({index,run})=>{
     const series={label:'Серия '+(index+1)+' · R² '+fmt(intervalTrendR2(run),6),color:seriesColor(index),
       dash:(4+2*(index%6))+' '+(3+2*Math.floor(index/6))};
-    const points=Array.from(run.allIntervals.values(),p=>({...p,y:p.p,series,comparisonIndex:index}));
+    const points=Array.from(run.intervals.values(),p=>({...p,y:p.p,series,comparisonIndex:index}));
     return {series,points};
   });
   const points=lines.flatMap(line=>line.points);
@@ -185,7 +184,7 @@ function comparisonTable(index,run){
   const scroller=node('div');scroller.className='scroller';
   const table=node('table');table.className='comparison-series-table';
   table.setAttribute('aria-label','Замеры серии '+(index+1));
-  const headers=['t, мин','Pᵢ, см/с','Z','Учёт'];
+  const headers=['t, мин','Pᵢ, см/с','Учёт'];
   const heading=table.createTHead().insertRow();
   heading.append(...headers.map(label=>{const cell=node('th',label);cell.scope='col';return cell;}));
   const body=table.createTBody();
@@ -202,12 +201,9 @@ function comparisonTable(index,run){
     const tr=body.insertRow();
     tr.dataset.row=interval.i;
     tr.dataset.excluded=String(Boolean(interval.excluded));
-    tr.title=interval.span?interval.span+'\n'+interval.zInfo:'Точка интервала исключена';
+    tr.title=interval.span??'Точка интервала исключена';
     const time=node('th',fmt(interval.x));time.scope='row';
-    const score=node('td',zNumber(interval.z??null));
-    if(interval.flag)score.className='z-flag';
-    if(interval.auto)tr.className='z-auto';
-    tr.append(time,node('td',fmt(interval.p)),score);
+    tr.append(time,node('td',fmt(interval.p)));
     const include=node('input');include.type='checkbox';include.checked=enabled&&!interval.excluded;include.disabled=!enabled;
     include.setAttribute('aria-label','Учитывать точку для интервала до замера '+(interval.i+1)+' в серии '+(index+1));
     include.onchange=()=>{
@@ -235,7 +231,7 @@ function comparisonTable(index,run){
 }
 function showComparisonPoint(groups){
   const index=comparisonSelection?.index,row=comparisonSelection?.row;
-  const interval=groups.find(group=>group.index===index)?.run.allIntervals.get(row);
+  const interval=groups.find(group=>group.index===index)?.run.intervals.get(row);
   for(const point of el('comparison-plot').querySelectorAll('[data-row]')){
     point.setAttribute('aria-pressed',String(Boolean(interval)&&Number(point.dataset.comparisonIndex)===index&&Number(point.dataset.row)===row));
   }
@@ -243,6 +239,6 @@ function showComparisonPoint(groups){
     tr.dataset.selected=String(Boolean(interval)&&Number(tr.closest('[data-index]').dataset.index)===index&&Number(tr.dataset.row)===row);
   }
   el('comparison-point').textContent=interval?
-    'Серия '+(index+1)+' · '+interval.span+' · Pᵢ '+formulaValue(interval.p,'см/с')+' · '+interval.zInfo:
+    'Серия '+(index+1)+' · '+interval.span+' · Pᵢ '+formulaValue(interval.p,'см/с'):
     'Галочка в заголовке включает всю серию в сравнение. Выбор отдельных интервалов сохраняется.';
 }

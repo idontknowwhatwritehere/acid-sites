@@ -85,7 +85,7 @@
 #comparison-cv{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
 .comparison .plot-wrap{max-width:900px;margin:auto}
 .comparison .legend{justify-content:center}
-#comparison-tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:10px;padding:0 12px 12px;align-items:start}
+#comparison-tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;padding:0 12px 12px;align-items:start}
 .comparison-series{min-width:0;border:1px solid var(--line);border-radius:6px}
 #comparison-tables .comparison-series{border-inline-start:4px solid var(--series-color)}
 #comparison-tables .card-head{background:color-mix(in srgb,var(--series-color) 9%,white)}
@@ -179,9 +179,6 @@
 #auto-z[aria-pressed=true]{background:var(--teal);color:white}
 .z-bar summary{cursor:pointer;color:var(--blue)}
 .z-bar details[open]{flex-basis:100%}
-.z-flag{color:#a32e19;font-weight:700}
-.z-auto{background:#fff1eb}
-#comparison-tables :is(td,th){padding-inline:5px}
 </style></head><body>
 <header class="top">
 <div class="top-inner">
@@ -257,11 +254,11 @@
 </div>
 <section class="card comparison" id="comparison" aria-labelledby="comparison-title" hidden>
 <div class="card-head formula-card-header"><h2 id="comparison-title">Сравнение интервальной проницаемости</h2><div class="comparison-heading-right"><span class="desc" id="comparison-mode"></span><div id="comparison-cv" aria-label="Внутрисерийный CV по сериям"></div></div></div>
-<div class="z-bar"><button type="button" class="action secondary" id="auto-z">Автоисключение по Z</button>
+<div class="z-bar"><button type="button" class="action secondary" id="auto-z">Автоисключение</button>
 <span id="z-count" aria-live="polite"></span>
-<details><summary>Как считается Z</summary>
+<details><summary>Как работает фильтр</summary>
 <p>Z = 0,6745 × (Pᵢ − M) / MAD. M — медиана всех рассчитанных Pᵢ одной серии до исключений, MAD — медиана |Pᵢ − M|. При MAD = 0 фильтр пропускает серию без исключений.</p>
-<p>Красное кольцо — исключено по |Z| &gt; 3,5, серое — вручную. Галочка «Учёт» возвращает выброс в расчёт до перезагрузки страницы. Фильтр влияет только на сравнение. Проверьте начало серии отдельно, если идёт установление режима.</p></details></div>
+<p>Точки с |Z| &gt; 3,5 автоматически исключаются из расчёта и скрываются на графике. Галочка «Учёт» возвращает выброс в расчёт до перезагрузки страницы. Фильтр влияет только на сравнение. Проверьте начало серии отдельно, если идёт установление режима.</p></details></div>
 <dl class="comparison-summary" aria-live="polite">
 <div><dt>Итоговая P ± SD</dt><dd id="comparison-summary-value"></dd></div>
 <div><dt>Межсерийный CV, %</dt><dd id="comparison-summary-cv"></dd></div>
@@ -310,4 +307,4 @@
 <p>Первый столбец — минуты, второй — мкСм/см. Вставка заменяет строки выбранной серии. Можно включить строку заголовков.</p><p id="paste-error" role="alert"></p>
 <div class="dialog-actions"><button type="button" class="action secondary" id="paste-cancel">Отмена</button><button type="submit" class="action">Заменить таблицу</button></div></form></dialog>
 <div class="formula-tooltip" id="formula-tooltip" role="tooltip" hidden></div>
-<script src="data.js?v=sets12"></script><script src="model.js"></script><script src="formulas.js?v=sheet21fx"></script><script src="plots.js?v=mad1"></script><script src="comparison.js?v=mad1"></script><script src="reproducibility.js?v=seriesmedian1"></script><script src="excel-workbook.js"></script><script src="excel-export.js?v=sets12"></script><script src="../acid-sync.js?v=sets12"></script><script src="app.js?v=sets12"></script></body></html>
+<script src="data.js?v=sets12"></script><script src="model.js"></script><script src="formulas.js?v=sheet21fx"></script><script src="plots.js?v=mad2"></script><script src="comparison.js?v=mad2"></script><script src="reproducibility.js?v=seriesmedian1"></script><script src="excel-workbook.js"></script><script src="excel-export.js?v=sets12"></script><script src="../acid-sync.js?v=sets12"></script><script src="app.js?v=sets12"></script></body></html>

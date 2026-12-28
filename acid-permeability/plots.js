@@ -109,7 +109,6 @@ function renderHexPlot(host,{points,line,references=[],xlabel,series=[],onSelect
     const attrs={class:'hex-plot-point',cx:x(p.x),cy:y(p.y),r:5,fill:p.series?.color??(p.outside?'#d96913':'#1c5395'),'aria-label':label};
     if(p.i!==undefined)Object.assign(attrs,{tabindex:0,role:'button','data-row':p.i});
     if(p.comparisonIndex!==undefined)attrs['data-comparison-index']=p.comparisonIndex;
-    if(p.excluded)Object.assign(attrs,{fill:'white',stroke:p.auto?'#be3d25':'#77828c','stroke-width':2.5});
     const dot=draw('circle',attrs);
     const tip=document.createElementNS(ns,'title');tip.textContent=label;dot.append(tip);
     if(p.i!==undefined){
