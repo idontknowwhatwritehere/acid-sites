@@ -145,14 +145,6 @@ function showComparison(groups){
   const plot=el('comparison-plot');
   if(plot.nextElementSibling?.classList.contains('legend'))plot.nextElementSibling.remove();
   plot.replaceChildren();
-  const mode=gradientModes[selectedGradientMode];
-  el('comparison-mode').textContent=mode.label;
-  el('comparison-cv').replaceChildren(...active.map(({index,run})=>{
-    const cv=run.summary.cv;
-    const badge=node('span','Серия '+(index+1)+' · CV '+(Number.isFinite(cv)?compactPercent(cv)+'%':'—'));
-    badge.className='metric';badge.title='Внутрисерийный коэффициент вариации';
-    return badge;
-  }));
   const lines=active.map(({index,run})=>{
     const series={label:'Серия '+(index+1)+' · R² '+fmt(intervalTrendR2(run),3),color:seriesColor(index),
       dash:(4+2*(index%6))+' '+(3+2*Math.floor(index/6))};
@@ -203,8 +195,6 @@ function comparisonTable(index,run){
   label.append(toggle,node('span',!run.summary.count?'Нет интервалов':enabled?'Учитывать':'Исключена'));
   section.classList.toggle('series-off',!enabled);
   head.append(title,label);
-  const source=runs()[index]?.source;
-  if(source)head.append(Object.assign(node('small',source),{className:'series-source'}));
   const scroller=node('div');scroller.className='scroller';
   const table=node('table');table.className='comparison-series-table';
   table.setAttribute('aria-label','Замеры серии '+(index+1));
@@ -258,7 +248,4 @@ function showComparisonPoint(groups){
   for(const tr of el('comparison-tables').querySelectorAll('[data-row]')){
     tr.dataset.selected=String(Boolean(interval)&&Number(tr.closest('[data-index]').dataset.index)===index&&Number(tr.dataset.row)===row);
   }
-  const detail=el('comparison-point');
-  detail.hidden=!interval;
-  detail.textContent=interval?'Серия '+(index+1)+' · '+interval.span+' · Pᵢ '+compactP(interval.p,'см/с'):'';
 }

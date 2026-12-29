@@ -118,7 +118,14 @@ function showReproducibility(groups){
   }));
   if(!groups.length)picker.append(node('span','Нет серий для выбранной кислоты.'));
   const meanSd=compactPair(stats.mean,stats.sd);
-  const cv=compactPercent(stats.cv),convergence=convergenceRating(stats.cv,limits);
+  const cv=Number.isFinite(stats.cv)?compactPercent(stats.cv)+'%':'—';
+  const convergence=convergenceRating(stats.cv,limits);
+  const tone=!Number.isFinite(stats.cv)?null:stats.cv<=limits.acceptable?'green':stats.cv<=limits.low?'amber':'red';
+  for(const id of ['comparison-summary-cv','comparison-summary-convergence']){
+    const cell=el(id).parentElement;
+    if(tone)cell.dataset.convergence=tone;
+    else delete cell.dataset.convergence;
+  }
   const label=medianComparison?'Медиана средних серий':'Итоговая P ± SD';
   const result=medianComparison?compactP(center,'см/с'):meanSd;
   el('comparison-summary-value').previousElementSibling.textContent=label;
@@ -131,19 +138,11 @@ function showReproducibility(groups){
   el('comparison-summary-convergence').textContent=convergence;
   const ci=stats.ci?compactP(stats.ci[0])+' … '+compactP(stats.ci[1],'см/с'):'—';
   el('repro-stats').replaceChildren(...[
-    ['Серий в расчёте',stats.count],[label,result],['Межсерийный CV, %',cv],
-    medianComparison?['MAD',compactP(mad,'см/с')]:['95% ДИ',ci],['Сходимость',convergence,Number.isFinite(stats.cv)?(stats.cv<=limits.acceptable?'green':stats.cv<=limits.low?'amber':'red'):null]
+    ['Серий в расчёте',stats.count],[label,result],['Межсерийный CV',cv,tone],
+    medianComparison?['MAD',compactP(mad,'см/с')]:['95% ДИ',ci],['Сходимость',convergence,tone]
   ].map(([label,value,color])=>{const box=node('div');if(color)box.dataset.convergence=color;box.append(node('dt',label),node('dd',value));return box;}));
   drawReproPlot(selectedGroups,{mean:center,sd:spread});
   drawReproDeviations(groups,center);
-  const extrapolated=selectedGroups.filter(({run})=>[...run.intervals.values()].some(p=>p.outside));
-  const high=selectedGroups.filter(({run})=>run.summary.cv>limits.within);
-  const extrapolation=el('repro-extrapolation'),highCV=el('repro-high-cv');
-  extrapolation.hidden=!extrapolated.length;
-  extrapolation.textContent=extrapolated.length?'Экстраполяция: '+extrapolated.map(({index})=>'серия '+(index+1)).join(', ')+'.':'';
-  highCV.hidden=!high.length;
-  highCV.textContent=high.length?'Высокий внутрисерийный CV: '+high.map(({index,run})=>'серия '+(index+1)+' ('+compactPercent(run.summary.cv)+'%)').join(', ')+'.':'';
-
 }
 function drawReproDeviations(groups,mean){
   const host=el('repro-deviations');
