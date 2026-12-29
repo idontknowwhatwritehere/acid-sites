@@ -602,7 +602,7 @@ function compute(name,advancedMode=advanced) {
 // Raw HexBn conductivity extrema across all source series, in µS/cm.
 const hexBnRanges={"Муравьиная":[31.9,167.1],"Уксусная":[17,63.2],"Пропионовая":[21,87.3],"Яблочная":[22.9,120.4],"Щавелевая":[61.1,521],"Миндальная":[63.5,347],"Лимонная":[18.62,217],"Винная":[24.8,125],"Малоновая":[46.3,497],"Глутаровая":[32.3,114.6],"Янтарная":[55.5,132.6],"Адипиновая":[42.2,121.8]};
 const extraStandards={
-  'Адипиновая':[0.005,0.010],
+  'Адипиновая':[0.005,0.010,0.015],
   'Глутаровая':[0.003,0.004],
   'Уксусная':[0.003,0.004],
   'Лимонная':[0.0015]
@@ -610,11 +610,13 @@ const extraStandards={
 function appendExtraStandards(){
   for(const [name,targets] of Object.entries(extraStandards)){
     const record=records[name];
-    if(!record || record.extraStandardsAdded)continue;
-    for(const c of targets){
+    if(!record || record.extraStandardsVersion===2)continue;
+    const pending=record.extraStandardsAdded ? targets.filter(c=>c===0.015) : targets;
+    for(const c of pending){
       if(!record.rows.some(row=>parseNumber(row[0])===c))record.rows.push([c,'']);
     }
     record.extraStandardsAdded=true;
+    record.extraStandardsVersion=2;
   }
 }
 function needsReading(name,row){
