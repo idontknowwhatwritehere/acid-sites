@@ -5,7 +5,12 @@ const key='hexbn-experiment-v1';
 const base={vd:80,vr:30,cd:0.01,cr:0,area:10.57309};
 const fields=[['vd','Объём донора, мл'],['vr','Объём приёмника, мл'],['cd','C донора при t = 0, М'],['cr','C приёмника при t = 0, М'],['area','Площадь мембраны, см²']];
 const el=id=>document.getElementById(id);
-const fmt=(x,d=5)=>Number.isFinite(x)?new Intl.NumberFormat('ru',{maximumSignificantDigits:d}).format(x):'—';
+const formatters=new Map();
+function fmt(x,d=5){
+  if(!Number.isFinite(x))return '—';
+  if(!formatters.has(d))formatters.set(d,new Intl.NumberFormat('ru',{maximumSignificantDigits:d}));
+  return formatters.get(d).format(x);
+}
 const sci=x=>Number.isFinite(x)?x.toExponential(4).replace('.',','):'—';
 const fmtMillimolar=x=>fmt(millimolar(x));
 const val=x=>String(x??'').replace('.',',');

@@ -39,7 +39,7 @@ function reproducibilityStats(means){
 }
 function convergenceRating(cv,limits){
   if(!Number.isFinite(cv))return '—';
-  const grade=[limits.excellent,limits.good,limits.acceptable,limits.low].findIndex(limit=>cv<=limit);
+  const grade=[limits.excellent,limits.good,limits.acceptable,limits.low].findIndex(limit=>limit===limits.acceptable?cv<limit:cv<=limit);
   return convergenceLabels[grade<0?4:grade];
 }
 function excludedFromRepro(name=carrier,acidName=acid){return carrierData(name).reproExcluded?.[acidName]??[];}
@@ -118,7 +118,7 @@ function showReproducibility(groups){
   const meanSd=compactPair(stats.mean,stats.sd);
   const cv=Number.isFinite(stats.cv)?compactPercent(stats.cv)+'%':'—';
   const convergence=convergenceRating(stats.cv,limits);
-  const tone=!Number.isFinite(stats.cv)?null:stats.cv<=limits.acceptable?'green':stats.cv<=limits.low?'amber':'red';
+  const tone=Number.isFinite(stats.cv)?cvTone(stats.cv):null;
   for(const id of ['comparison-summary-cv','comparison-summary-convergence']){
     const cell=el(id).parentElement;
     if(tone)cell.dataset.convergence=tone;
