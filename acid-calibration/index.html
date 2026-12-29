@@ -128,6 +128,7 @@ main{padding:18px 26px 26px}.tabs{display:flex;overflow:auto;gap:4px;border-bott
 .top-inner h1{font-size:1rem;white-space:normal}
 .top-actions .reset,.top-actions .model-toggle{white-space:normal}
 }
+input[id^="reading-"][aria-invalid=true]{box-shadow:inset 0 0 0 2px #df4553!important;background:#ffdedf!important}
 </style>
 </head>
 <body>
@@ -600,6 +601,25 @@ function compute(name,advancedMode=advanced) {
 }
 // Raw HexBn conductivity extrema across all source series, in µS/cm.
 const hexBnRanges={"Муравьиная":[31.9,167.1],"Уксусная":[17,63.2],"Пропионовая":[21,87.3],"Яблочная":[22.9,120.4],"Щавелевая":[61.1,521],"Миндальная":[63.5,347],"Лимонная":[18.62,217],"Винная":[24.8,125],"Малоновая":[46.3,497],"Глутаровая":[32.3,114.6],"Янтарная":[55.5,132.6],"Адипиновая":[42.2,121.8]};
+const extraStandards={
+  'Адипиновая':[0.005,0.010],
+  'Глутаровая':[0.003,0.004],
+  'Уксусная':[0.003,0.004],
+  'Лимонная':[0.0015]
+};
+function appendExtraStandards(){
+  for(const [name,targets] of Object.entries(extraStandards)){
+    const record=records[name];
+    if(!record || record.extraStandardsAdded)continue;
+    for(const c of targets){
+      if(!record.rows.some(row=>parseNumber(row[0])===c))record.rows.push([c,'']);
+    }
+    record.extraStandardsAdded=true;
+  }
+}
+function needsReading(name,row){
+  return !!extraStandards[name]?.includes(row.c) && (row.raw===null || row.raw<0);
+}
 function appendHexBnStandards() {
   const allowed=[0.001,0.0015,0.002,0.0025,0.003,0.004,0.005,0.006,0.007,0.0075,0.008,0.009];
   for(const [name,[requiredMin,requiredMax]] of Object.entries(hexBnRanges)){
@@ -684,11 +704,12 @@ function paintTabs(calibrations) {
     .map(({result})=>result.line?.r2)
     .filter(r2=>Number.isFinite(r2)&&r2<=greenThreshold))].sort((a,b)=>b-a);
   for(const {name,index,result} of calibrations){
-    paintTab(el('tabs').children[index],name,tabStatus(result,greenScores,redScores));
+    paintTab(el('tabs').children[index],name,tabStatus(result,greenScores,redScores),result.rows.filter(row=>needsReading(name,row)).length);
   }
 }
-function paintTab(item,name,[automatic,status]) {
-  const color=tabColor(name)||automatic;
+function paintTab(item,name,[automatic,status],missing) {
+  if(missing)status='Не заполнено значений κ: '+missing+' · '+status;
+  const color=missing?'#ff9298':(tabColor(name)||automatic);
   const rgb=color.slice(1).match(/../g).map(hex=>{
     const channel=parseInt(hex,16)/255;
     return channel<=0.04045?channel/12.92:((channel+0.055)/1.055)**2.4;
@@ -873,7 +894,7 @@ function refresh() {
   for(const row of model.rows) {
     const conc=el('conc-'+row.i), reading=el('reading-'+row.i);
     conc.setAttribute('aria-invalid',String(conc.value.trim()!=='' && !(row.c>0)));
-    reading.setAttribute('aria-invalid',String(reading.value.trim()!=='' && (row.raw===null || row.raw<0)));
+    reading.setAttribute('aria-invalid',String(needsReading(active,row) || reading.value.trim()!=='' && (row.raw===null || row.raw<0)));
     const planned=records[active].hexBnPlanned?.includes(row.c)&&row.raw===null;
     const expected=planned?(records[active].expectedConductivity?.[row.c] ??
       (model.line&&row.x!==null?model.line.a*row.x+model.line.b+model.blank:null)):null;
@@ -1763,6 +1784,7 @@ for(const entry of fractionParts){
   }
 }
 appendHexBnStandards();
+appendExtraStandards();
 const oldCalibration=Object.keys(stored).length?{records:clone(records),cancelled:instrumentCorrectionCancelled,water:false,ions:false}:null;
 try{if(oldCalibration)Object.assign(oldCalibration,JSON.parse(localStorage.getItem('ibu-bn-model-v1')||'{}'))}catch{}
 function calibrationSnapshot(){
@@ -1782,6 +1804,7 @@ function loadSharedCalibration(db){
  el('ion-mode').checked=c.ions;
  instrumentCorrectionCancelled=el('instrument-toggle').checked=!!c.cancelled;
  appendHexBnStandards();
+appendExtraStandards();
  mount();
 }
 mount();
