@@ -225,6 +225,11 @@ function comparisonTable(index,run){
     tr.append(time,node('td',compactP(interval.p)));
     const include=node('input');include.type='checkbox';include.checked=enabled&&!interval.excluded;include.disabled=!enabled;
     include.setAttribute('aria-label','Учитывать точку для интервала до замера '+(interval.i+1)+' в серии '+(index+1));
+    if(enabled&&interval.auto){
+      include.classList.add('auto-excluded');
+      include.title='Исключено автоматически по Z';
+      include.setAttribute('aria-description',include.title);
+    }
     include.onchange=()=>{
       const focused=document.activeElement===include;
       setPointIncluded(index,interval.i,include.checked,interval);
