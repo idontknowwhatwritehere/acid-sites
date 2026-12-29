@@ -302,7 +302,7 @@ function refresh(){
   current={cal,run};
   const comparison=paintHeaderTabs(cal);
   current.comparison=comparison;
-  el('sync-status').textContent=state.sync?'Калибровки из общей базы получены '+new Date(state.sync.at).toLocaleString('ru-RU')+'.':'Исходные калибровки i‑BuBn. Чтобы учесть правки из своего браузера, подтяни калибровки.';
+  el('sync-status').textContent=state.sync?'Калибровки из общей базы получены '+new Date(state.sync.at).toLocaleString('ru-RU')+'.':'Показаны исходные калибровки i‑BuBn. Общая база загружается автоматически.';
   if(view==='comparison'){showComparison(comparison);return;}
   selected??=isCal?0:(run.intervals.values().next().value?.i??0);
   el('formula-row-control').hidden=false;
@@ -442,6 +442,16 @@ function importCalibrations(seed,sourceIons,mode){
   }
   const records = Object.assign(Object.create(null),structuredClone(seed));
   updateSheetConstants(records);
+  // Show planned rows even before the first save on the calibration page.
+  const planned={'Адипиновая':[0.005,0.010,0.015],'Глутаровая':[0.003,0.004],'Уксусная':[0.003,0.004],'Лимонная':[0.0015]};
+  for(const [name,targets] of Object.entries(planned)){
+    const r=records[name];
+    if(!r||r.extraStandardsVersion===2)continue;
+    for(const c of targets){
+      if(r.extraStandardsAdded&&c!==0.015)continue;
+      if(!r.rows.some(row=>parseNumber(row[0])===c))r.rows.push([c,'']);
+    }
+  }
   for(const [name,r] of Object.entries(records)){
     r.rows=r.rows.map(([c,value],i)=>[c,instrumentReading(parseNumber(value),r.instrumentReady?.includes(i))??'']);
     r.lambda=r.pka.map((_,i)=>r.lambda?.[i]??sourceIons[name]?.[i]?.[1]??'');
