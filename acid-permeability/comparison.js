@@ -137,6 +137,21 @@ function paintHeaderTabs(cal){
   return current;
 }
 let comparisonSelection=null;
+let seriesPulse;
+function pulseSeriesCard(card){
+  seriesPulse?.cancel();
+  if(!card||!card.animate)return;
+  const color=alpha=>'color-mix(in srgb, var(--series-color) '+alpha+'%, transparent)';
+  const frame={
+    boxShadow:'0 0 0 3px '+color(55),
+    backgroundColor:color(8)
+  };
+  const rest={boxShadow:'0 0 0 0 transparent',backgroundColor:'transparent'};
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  seriesPulse=card.animate(reduced?[frame,frame]:[rest,frame,rest],{
+    duration:reduced?900:650,iterations:reduced?1:2,easing:'ease-in-out'
+  });
+}
 function showComparison(groups){
   const excludedSeries=new Set(excludedFromRepro());
   const active=selectedReproGroups(groups,excludedSeries);
@@ -168,7 +183,9 @@ function showComparison(groups){
     onSelect:point=>{
       comparisonSelection={index:point.comparisonIndex,row:point.i};
       showComparisonPoint(groups);
-      el('comparison-tables').querySelector('tr[data-selected=true]')?.scrollIntoView({block:'nearest'});
+      const row=el('comparison-tables').querySelector('tr[data-selected=true]');
+      row?.scrollIntoView({block:'nearest'});
+      pulseSeriesCard(row?.closest('.comparison-series'));
     }
   },'P, см/с');
   el('comparison-tables').replaceChildren(...groups.map(({index,run})=>comparisonTable(index,run)));
