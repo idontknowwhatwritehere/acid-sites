@@ -4,7 +4,6 @@ function seriesMedian(values){
   return !v.length?null:v.length%2?v[mid]:(v[mid-1]+v[mid])/2;
 }
 let medianComparison=false;
-try{medianComparison=localStorage.getItem('acid-comparison-center')==='median'}catch{}
 function setupCenter(){
   const controls=document.getElementById('center-controls');
   if(!controls)return;
@@ -13,7 +12,6 @@ function setupCenter(){
     button.setAttribute('aria-pressed',String(median===medianComparison));
     button.onclick=()=>{
       medianComparison=median;
-      try{localStorage.setItem('acid-comparison-center',median?'median':'mean')}catch{}
       setupCenter();
       el('mode-settings').open=false;
       el('mode-settings-button').focus();

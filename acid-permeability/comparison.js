@@ -29,7 +29,6 @@ function comparisonAxis(values){
   return {label:scale===1?'P, см/с':'P, '+powerLabel(e)+' см/с',tick:v=>fmt(v/scale,3)};
 }
 let autoZ=true;
-try{autoZ=localStorage.getItem('acid-auto-z')!=='off'}catch{}
 const keptZ=new Set();
 function comparisonRun(cal,name,index,acidName){
   if(view!=='comparison')return permeability(cal,selectedGradientMode,name,index,acidName);
@@ -37,13 +36,13 @@ function comparisonRun(cal,name,index,acidName){
   const manual=new Set(excludedRows(name,index,acidName));
   const values=Array.from(run.intervals.values(),p=>p.p);
   const m=seriesMedian(values),mad=seriesMedian(values.map(p=>Math.abs(p-m)));
-  const key=JSON.stringify([name,acidName,index,run.mode,values]);
+  const raw=rawRows(name,index,acidName);
   run.allIntervals=run.intervals;
   run.intervals=new Map();
   for(const p of run.allIntervals.values()){
     p.z=mad>0?0.6745*(p.p-m)/mad:null;
     p.flag=Math.abs(p.z)>3.5;
-    p.keepKey=key+':'+p.i;
+    p.keepKey=JSON.stringify([name,acidName,index,p.i,raw[p.start],raw[p.i]]);
     p.manual=manual.has(p.i);
     p.auto=!p.manual&&autoZ&&p.flag&&!keptZ.has(p.keepKey);
     p.excluded=p.manual||p.auto;
@@ -65,7 +64,6 @@ function updateZControls(){
   button.textContent='Автоисключение · '+(autoZ?'вкл.':'выкл.');
   button.onclick=()=>{
     autoZ=!autoZ;
-    try{localStorage.setItem('acid-auto-z',autoZ?'on':'off')}catch{}
     refresh();
   };
 }
@@ -239,12 +237,7 @@ function comparisonTable(index,run){
     include.setAttribute('aria-label','Учитывать точку для интервала до замера '+(interval.i+1)+' в серии '+(index+1));
     include.onchange=()=>{
       const focused=document.activeElement===include;
-      if(autoZ&&interval.flag){
-        if(include.checked)keptZ.add(interval.keepKey);
-        else keptZ.delete(interval.keepKey);
-        if(!interval.manual)refresh();
-        else setPointIncluded(index,interval.i,true);
-      }else setPointIncluded(index,interval.i,include.checked);
+      setPointIncluded(index,interval.i,include.checked,interval);
       if(focused)el('comparison-tables').querySelector('[data-index="'+index+'"] [data-row="'+interval.i+'"] input')?.focus({preventScroll:true});
     };
     tr.insertCell().append(include);

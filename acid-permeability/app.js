@@ -78,7 +78,11 @@ function saveExcludedRows(rows,index=series){
   const all=(data.excluded??=Object.create(null));
   (all[acid]??=[])[index]=rows;
 }
-function setPointIncluded(index,row,included){
+function setPointIncluded(index,row,included,interval){
+  if(interval?.keepKey){
+    if(included&&interval.flag)keptZ.add(interval.keepKey);
+    else keptZ.delete(interval.keepKey);
+  }
   const updated=new Set(excludedRows(carrier,index));
   if(included)updated.delete(row);
   else updated.add(row);
@@ -445,6 +449,19 @@ function experimentSnapshot(data){
   return {edits,params,excluded,seriesParams,deleted,reproExcluded,carriers};
 }
 function loadSharedExperiment(db){
+  const prefs=db.permeability.comparison??{};
+  // Carry over the old browser preferences only until the first shared selection.
+  if(!db.permeability.comparison)try{
+    prefs.autoZ=localStorage.getItem('acid-auto-z')!=='off';
+    prefs.median=localStorage.getItem('acid-comparison-center')==='median';
+  }catch{}
+  autoZ=prefs.autoZ!==false;
+  medianComparison=prefs.median===true;
+  selectedGradientMode=Object.hasOwn(gradientModes,prefs.mode)?prefs.mode:'direct';
+  keptZ.clear();
+  for(const key of prefs.keptZ??[])keptZ.add(key);
+  pinnedFormula=null;
+  setupCenter();
   const c=db.calibration;
   state={...experimentSnapshot(db.permeability),sync:importCalibrations(c.records,ionData.ions,c)};
   selected=null;
@@ -454,4 +471,8 @@ initExcelExport();
 mount();
 const legacyData=experimentSnapshot(legacyExperiment);
 const hasLocal=Object.values(legacyData).some(obj=>Object.values(obj).some(v=>v&&Object.keys(v).length));
-el('sync').onclick=startAcidSync('permeability',()=>experimentSnapshot(state),loadSharedExperiment,hasLocal?legacyData:null);
+function sharedExperiment(){
+  const comparison={autoZ,median:medianComparison,mode:selectedGradientMode,keptZ:[...keptZ].sort()};
+  return {...experimentSnapshot(state),comparison};
+}
+el('sync').onclick=startAcidSync('permeability',sharedExperiment,loadSharedExperiment,hasLocal?legacyData:null);

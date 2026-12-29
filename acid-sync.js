@@ -23,6 +23,11 @@ function startAcidSync(section,read,apply,legacy){
  document.addEventListener('change',e=>{
    if(!token&&e.target.matches(pointSelector)){reset.hidden=false;ready()}
  },true);
+ if(section==='permeability')document.addEventListener('click',e=>{
+   if(!token&&e.target.closest('#auto-z,[data-center],#gradient-modes button')){
+     reset.hidden=false;ready();
+   }
+ },true);
  const request=async(url,key,opts={})=>{
    const res=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(18000),...opts,headers:{Accept:'application/vnd.github+json',...(key?{Authorization:'Bearer '+key}:{}),...opts.headers}});
    if(!res.ok)throw Error(String(res.status));
@@ -47,6 +52,9 @@ function startAcidSync(section,read,apply,legacy){
  }
  new MutationObserver(lock).observe(document.body,{subtree:true,childList:true});
  function install({value,hash}){
+   if(section==='permeability'&&!token&&!reset.hidden&&doc&&value.version===doc.version&&sha!==null){
+     ready();return;
+   }
    if(hash!==sha&&(!doc||value.version>=doc.version)){
      apply(structuredClone(value));reset.hidden=true;
      doc=value;sha=hash;base=JSON.stringify(read());
@@ -112,11 +120,34 @@ function startAcidSync(section,read,apply,legacy){
      if(user.login.toLowerCase()!==owner)throw Error('owner');
      const data=await get(key);
      if(!dialog.open)return;
-     if(!reset.hidden){
-       if(!confirm('При входе загрузится общий выбор точек. Продолжить?'))return;
-       sha=null;
+     const shared=section==='permeability';
+     const pending=shared&&!reset.hidden;
+     if(pending&&(!doc||JSON.stringify(data.value.permeability)!==JSON.stringify(doc.permeability))){
+       error.textContent='Общие данные изменились. Обнови страницу и проверь выбор перед входом.';
+       return;
      }
-     install(data);token=key;dialog.close();lock();say('Владелец · Автосохранение включено');
+     if(!shared&&!reset.hidden&&!confirm('При входе загрузится общий выбор точек. Продолжить?'))return;
+     // Keep the draft only when based on the same measurements. Never import local edits.
+     const draft=pending?structuredClone(read()):null;
+     sha=null;
+     install(data);
+     if(draft){
+       const merged=structuredClone(doc);
+       const target=merged.permeability;
+       target.comparison=draft.comparison;
+       for(const field of ['excluded','reproExcluded']){
+         target[field]=draft[field];
+         for(const [name,series] of Object.entries(draft.carriers)){
+           if(series[field])((target.carriers??={})[name]??={})[field]=series[field];
+         }
+       }
+       apply(merged);
+     }
+     token=key;dialog.close();lock();say('Владелец · Автосохранение включено');
+     if(shared){
+       if(!doc.permeability.comparison)base=null;
+       change();
+     }
    }catch{error.textContent='Не удалось войти. Проверь владельца, токен и доступ к acid-sites.'}
    finally{busy=false;enter.disabled=false}
  };
@@ -127,7 +158,7 @@ function startAcidSync(section,read,apply,legacy){
  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull();else if(dirty&&!conflict)push()});
  setInterval(()=>{if(!document.hidden)pull()},150000);
- window.addEventListener('focus',()=>{if(token&&!dirty)pull()});
+ window.addEventListener('focus',()=>{if(!dirty&&(token||(section==='permeability'&&reset.hidden)))pull()});
  lock();pull();
  return pull;
 }
