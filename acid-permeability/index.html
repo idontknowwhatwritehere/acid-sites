@@ -147,12 +147,15 @@
 .excel-dialog button:disabled{opacity:.5;cursor:default}
 #excel-status:empty{display:none}
 #excel-status{font-size:.85rem;color:#8e3542}
-.header-option:hover{background:#eee4fa;border-color:#9473b2;color:#3d2458}
-:is(.hex-stats,.comparison-summary) [data-convergence="green"]{background:#55d88a;color:#093e26}
-:is(.hex-stats,.comparison-summary) [data-convergence="mint"]{background:#d4f5e7;color:#14573f}
+.header-option{transition:box-shadow 140ms ease}
+@media (hover:hover){
+  .header-option:hover{background:var(--tab-color,#edf2f6);border-color:var(--tab-border,#c9d6e0);color:var(--ink);box-shadow:inset 0 0 0 100px rgb(0 0 0 / 5%)}
+}
+:is(.hex-stats,.comparison-summary) [data-convergence="green"]{background:#bee7ce;color:#093e26}
+:is(.hex-stats,.comparison-summary) [data-convergence="mint"]{background:#e0f4eb;color:#14573f}
 #comparison :is(.hex-stats,.comparison-summary) [data-convergence="green"] dt{color:#093e26}
-:is(.hex-stats,.comparison-summary) [data-convergence="amber"]{background:#fff3c4;color:#704c13}
-:is(.hex-stats,.comparison-summary) [data-convergence="red"]{background:#ffe3df;color:#852f28}
+:is(.hex-stats,.comparison-summary) [data-convergence="amber"]{background:#fff1ca;color:#704c13}
+:is(.hex-stats,.comparison-summary) [data-convergence="red"]{background:#fbe1df;color:#852f28}
 #fx-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 15px}
 #fx-controls :is(select,button){min-width:0;max-width:100%;border:1px solid var(--line);border-radius:7px;background:white;color:var(--active);font:inherit;font-size:.86rem;padding:7px 10px;cursor:pointer}
 #fx-controls button:hover,#fx-controls button[aria-pressed=true]{background:var(--light);border-color:var(--teal)}
@@ -309,4 +312,4 @@
 <p>Первый столбец — минуты, второй — мкСм/см. Вставка заменяет строки выбранной серии. Можно включить строку заголовков.</p><p id="paste-error" role="alert"></p>
 <div class="dialog-actions"><button type="button" class="action secondary" id="paste-cancel">Отмена</button><button type="submit" class="action">Заменить таблицу</button></div></form></dialog>
 <div class="formula-tooltip" id="formula-tooltip" role="tooltip" hidden></div>
-<script src="data.js?v=sets12"></script><script src="model.js"></script><script src="formulas.js?v=sheet21fx"></script><script src="plots.js?v=compact3"></script><script src="comparison.js?v=cvGreens2"></script><script src="reproducibility.js?v=cvHierarchy1"></script><script src="excel-workbook.js"></script><script src="excel-export.js?v=sets12"></script><script src="../acid-sync.js?v=sharedChoice1"></script><script src="app.js?v=cvHierarchy1"></script></body></html>
+<script src="data.js?v=sets12"></script><script src="model.js"></script><script src="formulas.js?v=sheet21fx"></script><script src="plots.js?v=compact3"></script><script src="comparison.js?v=cvPastel3"></script><script src="reproducibility.js?v=cvHierarchy1"></script><script src="excel-workbook.js"></script><script src="excel-export.js?v=sets12"></script><script src="../acid-sync.js?v=sharedChoice1"></script><script src="app.js?v=cvHierarchy1"></script></body></html>
