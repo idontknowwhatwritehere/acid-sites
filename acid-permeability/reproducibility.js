@@ -118,9 +118,10 @@ function showReproducibility(groups){
   const meanSd=compactPair(stats.mean,stats.sd);
   const cv=Number.isFinite(stats.cv)?compactPercent(stats.cv)+'%':'—';
   const convergence=convergenceRating(stats.cv,limits);
-  const tone=Number.isFinite(stats.cv)?cvTone(stats.cv):null;
+  const tone=Number.isFinite(stats.cv)?cvTone(stats.cv,stats.count):null;
   for(const id of ['comparison-summary-cv','comparison-summary-convergence']){
     const cell=el(id).parentElement;
+    cell.title=stats.count===2?'В расчёте только 2 серии':'';
     if(tone)cell.dataset.convergence=tone;
     else delete cell.dataset.convergence;
   }
@@ -138,7 +139,7 @@ function showReproducibility(groups){
   el('repro-stats').replaceChildren(...[
     ['Серий в расчёте',stats.count],[label,result],['Межсерийный CV',cv,tone],
     medianComparison?['MAD',compactP(mad,'см/с')]:['95% ДИ',ci],['Сходимость',convergence,tone]
-  ].map(([label,value,color])=>{const box=node('div');if(color)box.dataset.convergence=color;box.append(node('dt',label),node('dd',value));return box;}));
+  ].map(([label,value,color])=>{const box=node('div');if(color)box.dataset.convergence=color;if(color&&stats.count===2)box.title='В расчёте только 2 серии';box.append(node('dt',label),node('dd',value));return box;}));
   drawReproPlot(selectedGroups,{mean:center,sd:spread});
   drawReproDeviations(groups,center);
 }

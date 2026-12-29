@@ -74,14 +74,17 @@ const cvColors={
   neutral:['#cfd2d6','#a7acb3'],
   green:['#a4e3b6','#70bd8c'],
   mint:['#c9f3e4','#8bd1bb'],
+  pair:['#ffda61','#d8a82e'],
   amber:['#ffeba9','#e2bf66'],
   red:['#ffd5cf','#e89f96']
 };
-function cvTone(cv){
+function cvTone(cv,count){
+  if(count===2&&Number.isFinite(cv)&&cv<=20)return 'pair';
   return !Number.isFinite(cv)?'neutral':cv<=10?'green':cv<15?'mint':cv<=20?'amber':'red';
 }
-function paintHeaderOption(button,active,cv,status){
-  const [background,border]=cvColors[cvTone(cv)];
+function paintHeaderOption(button,active,cv,status,count){
+  if(count===2)status+=' · В расчёте только 2 серии';
+  const [background,border]=cvColors[cvTone(cv,count)];
   button.style.setProperty('--tab-color',background);
   button.style.setProperty('--tab-border',border);
   button.setAttribute('aria-pressed',String(active));
@@ -103,18 +106,18 @@ function paintHeaderTabs(cal){
     for(const [a,curve] of calibrations){
       const groups=name===carrier&&a===acid?current:headerRuns(name,a,curve,false);
       const selected=selectedReproGroups(groups,new Set(excludedFromRepro(name,a)));
-      const {cv}=reproducibilityStats(selected.map(({run})=>run.summary.mean));
-      if(name===carrier)byAcid.set(a,cv);
-      if(Number.isFinite(cv)&&(!worst||cv>worst.cv))worst={acid:a,cv};
+      const {cv,count}=reproducibilityStats(selected.map(({run})=>run.summary.mean));
+      if(name===carrier)byAcid.set(a,{cv,count});
+      if(Number.isFinite(cv)&&(!worst||cv>worst.cv))worst={acid:a,cv,count};
     }
     const label=worst?'Максимальный межсерийный CV '+compactPercent(worst.cv)+'% · '+worst.acid:
       'Нет кислот с рассчитанным межсерийным CV';
-    paintHeaderOption(button,name===carrier,worst?.cv,label);
+    paintHeaderOption(button,name===carrier,worst?.cv,label,worst?.count);
   }
   for(const button of el('acid-tabs').children){
-    const name=button.dataset.key,cv=byAcid.get(name);
+    const name=button.dataset.key,{cv,count}=byAcid.get(name)??{};
     paintHeaderOption(button,name===acid,cv,Number.isFinite(cv)?
-      'Межсерийный CV '+compactPercent(cv)+'%':'Межсерийный CV недоступен');
+      'Межсерийный CV '+compactPercent(cv)+'%':'Межсерийный CV недоступен',count);
   }
   const bySeries=new Map(current.map(({index,run})=>[index,run.summary.cv]));
   for(const button of el('series-tabs').children){
