@@ -61,7 +61,7 @@ function renderMedianSteps(groups){
   const median=seriesMedian(values.map(v=>v.p));
   const exponent=Math.floor(Math.log10(Math.abs(median)||Math.max(...values.map(v=>Math.abs(v.p)))||1));
   const scale=10**exponent;
-  const display=p=>fmt(p/scale,6);
+  const display=p=>fmt(p/scale,3);
   const title=node('div');title.className='median-heading';
   const unit=node('span','P, ×10');unit.append(node('sup',String(exponent).replace('-','−')),' см/с');
   title.append(node('strong','Медиана средних значений серий'),unit);
@@ -117,36 +117,32 @@ function showReproducibility(groups){
     return label;
   }));
   if(!groups.length)picker.append(node('span','Нет серий для выбранной кислоты.'));
-  const meanSd=stats.sd===null?formulaValue(stats.mean,'см/с'):
-    formulaValue(stats.mean)+' ± '+formulaValue(stats.sd,'см/с');
-  const cv=fmt(stats.cv),convergence=convergenceRating(stats.cv,limits);
+  const meanSd=compactPair(stats.mean,stats.sd);
+  const cv=compactPercent(stats.cv),convergence=convergenceRating(stats.cv,limits);
   const label=medianComparison?'Медиана средних серий':'Итоговая P ± SD';
-  const result=medianComparison?formulaValue(center,'см/с'):meanSd;
+  const result=medianComparison?compactP(center,'см/с'):meanSd;
   el('comparison-summary-value').previousElementSibling.textContent=label;
   el('comparison-summary-value').textContent=result;
   const legend=el('repro-key').children;
   legend[0].lastChild.textContent=medianComparison?' ± MAD':' ± межсерийное SD';
   legend[0].hidden=spread===null;
   legend[1].lastChild.textContent=medianComparison?' Медиана средних серий':' Общее среднее';
-  el('repro-deviations').parentElement.lastElementChild.textContent=medianComparison?
-    'Медиана рассчитана по средним P выбранных серий. При чётном числе серий берётся полусумма двух центральных значений. MAD — медиана абсолютных отклонений от медианы. CV и сходимость по-прежнему рассчитаны по среднему арифметическому и выборочному SD.':
-    'Серии имеют равный вес. Межсерийное SD выборочное, 95% ДИ среднего рассчитан по t-распределению Стьюдента. ДИ и межсерийное SD требуют хотя бы двух серий.';
   el('comparison-summary-cv').textContent=cv;
   el('comparison-summary-convergence').textContent=convergence;
-  const ci=stats.ci?formulaValue(stats.ci[0])+' … '+formulaValue(stats.ci[1],'см/с'):'—';
+  const ci=stats.ci?compactP(stats.ci[0])+' … '+compactP(stats.ci[1],'см/с'):'—';
   el('repro-stats').replaceChildren(...[
     ['Серий в расчёте',stats.count],[label,result],['Межсерийный CV, %',cv],
-    medianComparison?['MAD',formulaValue(mad,'см/с')]:['95% ДИ',ci],['Сходимость',convergence,Number.isFinite(stats.cv)?(stats.cv<=limits.acceptable?'green':stats.cv<=limits.low?'amber':'red'):null]
+    medianComparison?['MAD',compactP(mad,'см/с')]:['95% ДИ',ci],['Сходимость',convergence,Number.isFinite(stats.cv)?(stats.cv<=limits.acceptable?'green':stats.cv<=limits.low?'amber':'red'):null]
   ].map(([label,value,color])=>{const box=node('div');if(color)box.dataset.convergence=color;box.append(node('dt',label),node('dd',value));return box;}));
   drawReproPlot(selectedGroups,{mean:center,sd:spread});
-  drawReproDeviations(selectedGroups,center);
+  drawReproDeviations(groups,center);
   const extrapolated=selectedGroups.filter(({run})=>[...run.intervals.values()].some(p=>p.outside));
   const high=selectedGroups.filter(({run})=>run.summary.cv>limits.within);
   const extrapolation=el('repro-extrapolation'),highCV=el('repro-high-cv');
   extrapolation.hidden=!extrapolated.length;
   extrapolation.textContent=extrapolated.length?'Экстраполяция: '+extrapolated.map(({index})=>'серия '+(index+1)).join(', ')+'.':'';
   highCV.hidden=!high.length;
-  highCV.textContent=high.length?'Высокий внутрисерийный CV: '+high.map(({index,run})=>'серия '+(index+1)+' ('+fmt(run.summary.cv)+'%)').join(', ')+'.':'';
+  highCV.textContent=high.length?'Высокий внутрисерийный CV: '+high.map(({index,run})=>'серия '+(index+1)+' ('+compactPercent(run.summary.cv)+'%)').join(', ')+'.':'';
 
 }
 function drawReproDeviations(groups,mean){
@@ -156,16 +152,31 @@ function drawReproDeviations(groups,mean){
   const table=node('table');table.className='comparison-series-table';
   table.setAttribute('aria-label','Отклонения средних проницаемостей серий');
   const header=table.createTHead().insertRow();
-  for(const label of ['Серия','Среднее P, см/с','Внутрисерийное SD, см/с',medianComparison?'От медианы, %':'От среднего, %']){
+  for(const label of ['Учёт','Серия','Среднее P, см/с','Внутрисерийное SD, см/с',medianComparison?'От медианы, %':'От среднего, %']){
     const th=node('th',label);th.scope='col';header.append(th);
   }
   const body=table.createTBody();
   for(const {index,run} of groups){
     const tr=body.insertRow(),th=node('th','Серия '+(index+1));th.scope='row';
     th.className='series-label';th.style.setProperty('--series-color',seriesColor(index));
-    const delta=mean===0?null:100*(run.summary.mean-mean)/Math.abs(mean);
-    tr.append(th,node('td',formulaValue(run.summary.mean)),node('td',formulaValue(run.summary.sd)),
-      node('td',delta>0?'+'+fmt(delta):fmt(delta)));
+    const source=el('repro-series').querySelector('input[data-index="'+index+'"]');
+    const toggle=node('input');
+    toggle.type='checkbox';
+    toggle.className='series-toggle';
+    toggle.dataset.index=index;
+    toggle.checked=source.checked;
+    toggle.disabled=source.disabled;
+    toggle.setAttribute('aria-label','Включить серию '+(index+1)+' в расчёт');
+    toggle.onchange=()=>{
+      const focused=document.activeElement===toggle;
+      if(source.checked!==toggle.checked)source.click();
+      if(focused)host.querySelector('input[data-index="'+index+'"]')?.focus({preventScroll:true});
+    };
+    tr.dataset.off=String(!toggle.checked);
+    tr.insertCell().append(toggle);
+    const delta=!toggle.checked||!Number.isFinite(mean)||mean===0?null:100*(run.summary.mean-mean)/Math.abs(mean);
+    tr.append(th,node('td',compactP(run.summary.mean)),node('td',compactP(run.summary.sd)),
+      node('td',delta>0?'+'+compactPercent(delta):compactPercent(delta)));
   }
   host.append(table);
 }
@@ -194,6 +205,7 @@ function drawReproPlot(groups,stats){
   };
   const values=groups.flatMap(({run})=>[run.summary.mean-(run.summary.sd??0),run.summary.mean+(run.summary.sd??0)]);
   values.push(stats.mean-(stats.sd??0),stats.mean+(stats.sd??0));
+  const axis=comparisonAxis(values);
   const min=Math.min(...values),max=Math.max(...values),pad=(max-min||Math.abs(max)||1)*0.08;
   const low=min-pad,high=max+pad;
   const x=i=>left+(i+0.5)*(right-left)/groups.length;
@@ -203,15 +215,14 @@ function drawReproPlot(groups,stats){
   for(let j=0;j<=4;j++){
     const value=low+j*(high-low)/4,height=y(value);
     draw('line',{x1:left,x2:right,y1:height,y2:height,class:'grid'});
-    draw('text',{x:left-9,y:height+4,'text-anchor':'end'},plotNumber(value));
+    draw('text',{x:left-9,y:height+4,'text-anchor':'end'},axis.tick(value));
   }
   draw('path',{class:'axis',fill:'none',d:'M'+left+' '+top+'V'+bottom+'H'+right});
   draw('line',{x1:left,x2:right,y1:y(stats.mean),y2:y(stats.mean),stroke:'#087c71','stroke-width':2});
   groups.forEach(({index,run},i)=>{
     const cx=x(i),cy=y(run.summary.mean),sd=run.summary.sd,color=seriesColor(index);
     const g=draw('g',{});
-    draw('title',{},'Серия '+(index+1)+' · '+formulaValue(run.summary.mean,'см/с')+
-      (sd===null?'':' ± '+formulaValue(sd,'см/с')),g);
+    draw('title',{},'Серия '+(index+1)+' · '+compactPair(run.summary.mean,sd),g);
     if(sd!==null){
       const a=y(run.summary.mean-sd),b=y(run.summary.mean+sd);
       draw('path',{d:'M'+cx+' '+a+'V'+b+'M'+(cx-6)+' '+a+'h12M'+(cx-6)+' '+b+'h12',
@@ -221,6 +232,6 @@ function drawReproPlot(groups,stats){
     draw('text',{x:cx,y:bottom+18,'text-anchor':'middle',style:'fill:'+color},String(index+1));
   });
   draw('text',{x:(left+right)/2,y:259,'text-anchor':'middle',class:'axis-label'},'Серия');
-  draw('text',{transform:'translate(20 120) rotate(-90)','text-anchor':'middle',class:'axis-label'},'P, см/с');
+  draw('text',{transform:'translate(20 120) rotate(-90)','text-anchor':'middle',class:'axis-label'},axis.label);
   host.append(svg);
 }

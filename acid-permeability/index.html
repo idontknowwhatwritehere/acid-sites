@@ -175,10 +175,23 @@
 .series-off .scroller,.series-off .hex-foot{opacity:.55}
 .series-off .series-switch{color:#8f341f}
 #carrier-tabs{flex-wrap:wrap}
-.z-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 15px 10px;font-size:.85rem}
-#auto-z[aria-pressed=true]{background:var(--teal);color:white}
-.z-bar summary{cursor:pointer;color:var(--blue)}
-.z-bar details[open]{flex-basis:100%}
+#auto-z{width:100%;display:flex;align-items:center;justify-content:space-between}
+#auto-z::after{content:"";width:32px;height:18px;border-radius:20px;background:radial-gradient(circle at 9px 9px,white 6px,transparent 7px) #94a4b3}
+#auto-z[aria-pressed=true]::after{background:radial-gradient(circle at 23px 9px,white 6px,transparent 7px) var(--teal)}
+.top:not(:has(#compare-view[aria-pressed="true"])) #filter-settings{display:none}
+#comparison .comparison-summary{width:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;padding:13px 16px;background:#f4f8fa;border:1px solid var(--line);border-radius:9px}
+#comparison .comparison-summary dt{font-size:.8rem;color:var(--muted);font-weight:500}
+#comparison .comparison-summary dd{font-size:1.04rem}
+#comparison-tables .comparison-series{border-radius:9px;overflow:hidden}
+#comparison-tables :is(td,th){padding:5px 9px}
+#comparison-tables td:nth-child(2){white-space:nowrap}
+#repro-deviations :is(td,th){padding:8px 12px}
+#repro-deviations tr[data-off=true]>:not(:first-child){color:var(--muted);opacity:.65}
+#repro-deviations input{vertical-align:middle;cursor:pointer}
+#comparison .comparison-series-table tbody tr:hover{background:#f1f7fa}
+#comparison .comparison-series-table tbody tr:last-child>*{border-bottom:0}
+#comparison input[type=checkbox]{width:15px;height:15px}
+#comparison-plot + .legend{margin-bottom:14px}
 </style></head><body>
 <header class="top">
 <div class="top-inner">
@@ -195,6 +208,7 @@
 <div class="gradient-control">
 <div class="gradient-modes" id="gradient-modes" role="group" aria-label="Режим расчёта проницаемости"></div>
 <p class="gradient-description" id="gradient-description" aria-live="polite"></p>
+<div class="settings-sync" id="filter-settings"><button type="button" class="action secondary" id="auto-z" aria-pressed="true">Автоисключение</button></div>
 <div class="settings-sync" id="center-controls">
 <strong>Итоговая P по сериям</strong>
 <div class="gradient-modes" role="group" aria-label="Итоговая P по сериям" style="margin-top:6px">
@@ -254,17 +268,11 @@
 </div>
 <section class="card comparison" id="comparison" aria-labelledby="comparison-title" hidden>
 <div class="card-head formula-card-header"><h2 id="comparison-title">Сравнение интервальной проницаемости</h2><div class="comparison-heading-right"><span class="desc" id="comparison-mode"></span><div id="comparison-cv" aria-label="Внутрисерийный CV по сериям"></div></div></div>
-<div class="z-bar"><button type="button" class="action secondary" id="auto-z">Автоисключение</button>
-<span id="z-count" aria-live="polite"></span>
-<details><summary>Как работает фильтр</summary>
-<p>Z = 0,6745 × (Pᵢ − M) / MAD. M — медиана всех рассчитанных Pᵢ одной серии до исключений, MAD — медиана |Pᵢ − M|. При MAD = 0 фильтр пропускает серию без исключений.</p>
-<p>Точки с |Z| &gt; 3,5 автоматически исключаются из расчёта и скрываются на графике. Галочка «Учёт» возвращает выброс в расчёт до перезагрузки страницы. Фильтр влияет только на сравнение. Проверьте начало серии отдельно, если идёт установление режима.</p></details></div>
 <dl class="comparison-summary" aria-live="polite">
 <div><dt>Итоговая P ± SD</dt><dd id="comparison-summary-value"></dd></div>
 <div><dt>Межсерийный CV, %</dt><dd id="comparison-summary-cv"></dd></div>
 <div><dt>Сходимость</dt><dd id="comparison-summary-convergence"></dd></div>
 </dl>
-<p id="interval-median-details" class="hex-foot" aria-live="polite" hidden></p>
 <div id="comparison-plot" class="plot-wrap"></div>
 <p id="comparison-point" class="hex-foot" aria-live="polite"></p>
 <div id="comparison-tables"></div>
@@ -283,7 +291,6 @@
 <div id="repro-deviations" class="scroller"></div>
 <p id="repro-extrapolation" class="hex-foot repro-warning" role="status" hidden></p>
 <p id="repro-high-cv" class="hex-foot repro-warning" role="status" hidden></p>
-<p class="hex-foot">Серии имеют равный вес. Межсерийное SD выборочное, 95% ДИ рассчитан по t-распределению Стьюдента. ДИ и межсерийное SD требуют хотя бы двух серий.</p>
 
 </div>
 </section>
@@ -307,4 +314,4 @@
 <p>Первый столбец — минуты, второй — мкСм/см. Вставка заменяет строки выбранной серии. Можно включить строку заголовков.</p><p id="paste-error" role="alert"></p>
 <div class="dialog-actions"><button type="button" class="action secondary" id="paste-cancel">Отмена</button><button type="submit" class="action">Заменить таблицу</button></div></form></dialog>
 <div class="formula-tooltip" id="formula-tooltip" role="tooltip" hidden></div>
-<script src="data.js?v=sets12"></script><script src="model.js"></script><script src="formulas.js?v=sheet21fx"></script><script src="plots.js?v=mad2"></script><script src="comparison.js?v=mad2"></script><script src="reproducibility.js?v=seriesmedian1"></script><script src="excel-workbook.js"></script><script src="excel-export.js?v=sets12"></script><script src="../acid-sync.js?v=sets12"></script><script src="app.js?v=sets12"></script></body></html>
+<script src="data.js?v=sets12"></script><script src="model.js"></script><script src="formulas.js?v=sheet21fx"></script><script src="plots.js?v=compact3"></script><script src="comparison.js?v=compact3"></script><script src="reproducibility.js?v=compact3"></script><script src="excel-workbook.js"></script><script src="excel-export.js?v=sets12"></script><script src="../acid-sync.js?v=sets12"></script><script src="app.js?v=sets12"></script></body></html>

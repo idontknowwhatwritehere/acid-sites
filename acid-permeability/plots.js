@@ -73,7 +73,9 @@ function renderHexPlot(host,{points,line,references=[],xlabel,series=[],onSelect
   const valid=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
   if(!valid.length){const p=node('p','Недостаточно пригодных точек для этого графика.');p.className='plot-empty';host.append(p);return;}
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
-  svg.setAttribute('viewBox','0 0 680 330');svg.setAttribute('aria-label',ylabel+' — '+xlabel);svg.classList.add('plot');
+  const compare=host.id==='comparison-plot';
+  const axis=compare?comparisonAxis(valid.map(p=>p.y)):{label:ylabel,tick:plotNumber};
+  svg.setAttribute('viewBox','0 0 680 330');svg.setAttribute('aria-label',compare?'Проницаемость по сериям':ylabel+' — '+xlabel);svg.classList.add('plot');
   function draw(tag,attrs,label){
     const e=document.createElementNS(ns,tag);
     for(const [key,value] of Object.entries(attrs))e.setAttribute(key,value);
@@ -89,7 +91,7 @@ function renderHexPlot(host,{points,line,references=[],xlabel,series=[],onSelect
     const u=xmin+(xmax-xmin)*j/5,v=lo+(hi-lo)*j/5;
     draw('path',{class:'grid',d:'M'+x(u)+' 25V268 M103 '+y(v)+'H650'});
     draw('text',{x:x(u),y:289,'text-anchor':'middle'},plotNumber(u));
-    draw('text',{x:97,y:y(v)+4,'text-anchor':'end'},plotNumber(v));
+    draw('text',{x:97,y:y(v)+4,'text-anchor':'end'},axis.tick(v));
   }
   draw('path',{class:'axis',fill:'none',d:'M103 25V268H650'});
   if(line)draw('line',{class:'trend',x1:x(xmin),y1:y(lineY[0]),x2:x(xmax),y2:y(lineY[1])});
@@ -105,7 +107,7 @@ function renderHexPlot(host,{points,line,references=[],xlabel,series=[],onSelect
     const tip=document.createElementNS(ns,'title');tip.textContent=ref.label;medianLine.append(tip);
   }
   for(const p of valid){
-    const label=[p.i===undefined?'':('Строка '+(p.i+1)),p.span,p.series?.label,xlabel+' '+plotNumber(p.x),ylabel+' '+plotNumber(p.y),p.outside?'Экстраполяция':'',p.zInfo].filter(Boolean).join(' · ');
+    const label=[p.i===undefined?'':('Строка '+(p.i+1)),p.span,p.series?.label,xlabel+' '+plotNumber(p.x),ylabel+' '+(compare?compactP(p.y):plotNumber(p.y)),p.outside?'Экстраполяция':'',p.zInfo].filter(Boolean).join(' · ');
     const attrs={class:'hex-plot-point',cx:x(p.x),cy:y(p.y),r:5,fill:p.series?.color??(p.outside?'#d96913':'#1c5395'),'aria-label':label};
     if(p.i!==undefined)Object.assign(attrs,{tabindex:0,role:'button','data-row':p.i});
     if(p.comparisonIndex!==undefined)attrs['data-comparison-index']=p.comparisonIndex;
@@ -117,7 +119,7 @@ function renderHexPlot(host,{points,line,references=[],xlabel,series=[],onSelect
     }
   }
   draw('text',{class:'axis-label',x:365,y:319,'text-anchor':'middle'},xlabel);
-  draw('text',{class:'axis-label',x:19,y:151,transform:'rotate(-90 19 151)','text-anchor':'middle'},ylabel);
+  draw('text',{class:'axis-label',x:19,y:151,transform:'rotate(-90 19 151)','text-anchor':'middle'},axis.label);
   host.append(svg);
   if(series.length){
     const legend=node('div');legend.className='legend';
@@ -127,7 +129,7 @@ function renderHexPlot(host,{points,line,references=[],xlabel,series=[],onSelect
       mark.style.background='transparent';mark.setAttribute('aria-hidden','true');
       entry.append(mark,' '+item.label);legend.append(entry);
     }
-    for(const ref of references){
+    if(!compare)for(const ref of references){
       const entry=node('span'),mark=node('i');
       mark.className='line';mark.style.borderTop='3px dashed '+ref.color;
       mark.style.background='transparent';mark.setAttribute('aria-hidden','true');

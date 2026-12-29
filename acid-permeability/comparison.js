@@ -1,3 +1,33 @@
+// Display only. All calculations use unrounded interval values.
+function powerLabel(e){
+  return '10'+String(e).replace(/./g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹⁻'['0123456789-'.indexOf(c)]);
+}
+function compactP(value,unit=''){
+  if(!Number.isFinite(value))return '—';
+  const rounded=Number(value.toPrecision(3));
+  const [m,e]=rounded.toExponential().split('e');
+  const label=+e<=-3||+e>=4?m.replace('.',',')+' × '+powerLabel(+e):fmt(rounded,3);
+  return label+(unit?' '+unit:'');
+}
+function compactPercent(value){
+  if(!Number.isFinite(value))return '—';
+  if(value!==0&&Math.abs(value)<0.01)return compactP(value);
+  return Number(value.toFixed(Math.abs(value)<1?2:1)).toString().replace('.',',');
+}
+function compactPair(mean,sd){
+  if(!Number.isFinite(sd)||!Number.isFinite(mean))return compactP(mean,'см/с');
+  const e=Number(Math.max(Math.abs(mean),sd).toPrecision(3)).toExponential().split('e')[1]*1;
+  if(e>-3&&e<4)return compactP(mean)+' ± '+compactP(sd,'см/с');
+  const a=mean/10**e,b=sd/10**e;
+  if([a,b].some(v=>v!==0&&Math.abs(v)<0.001))return compactP(mean)+' ± '+compactP(sd,'см/с');
+  return '('+fmt(a,3)+' ± '+fmt(b,2)+') × '+powerLabel(e)+' см/с';
+}
+function comparisonAxis(values){
+  const max=Math.max(...values.map(Math.abs))||1;
+  const e=Math.floor(Math.log10(max));
+  const scale=e<=-3||e>=4?10**e:1;
+  return {label:scale===1?'P, см/с':'P, '+powerLabel(e)+' см/с',tick:v=>fmt(v/scale,3)};
+}
 let autoZ=true;
 try{autoZ=localStorage.getItem('acid-auto-z')!=='off'}catch{}
 const keptZ=new Set();
@@ -20,17 +50,16 @@ function comparisonRun(cal,name,index,acidName){
     if(!p.excluded)run.intervals.set(p.i,p);
     const status=p.manual?'Исключена вручную':p.auto?'Исключена по Z':p.flag?'Потенциальный выброс · учтена':'Учтена';
     p.zInfo=(p.z===null?'Z не определён (MAD = 0)':'Z = '+zNumber(p.z)+' · |Z| '+(p.flag?'>':'≤')+' 3,5')+
-      ' · '+status+'\nM = '+formulaValue(m,'см/с')+' · MAD = '+formulaValue(mad,'см/с');
+      ' · '+status+'\nM = '+compactP(m,'см/с')+' · MAD = '+compactP(mad,'см/с');
   }
   for(const row of run.rows)row.included=!manual.has(row.i);
   run.summary=summarizeIntervals(run.intervals);
   return run;
 }
 function zNumber(z){
-  return z===null?'—':Number(z.toPrecision(4)).toString().replace('.',',');
+  return compactP(z);
 }
-function updateZControls(active){
-  const points=active.flatMap(({run})=>[...run.allIntervals.values()]);
+function updateZControls(){
   const button=el('auto-z');
   button.setAttribute('aria-pressed',String(autoZ));
   button.textContent='Автоисключение · '+(autoZ?'вкл.':'выкл.');
@@ -39,7 +68,6 @@ function updateZControls(active){
     try{localStorage.setItem('acid-auto-z',autoZ?'on':'off')}catch{}
     refresh();
   };
-  el('z-count').textContent=autoZ?'Исключено автоматически: '+points.filter(p=>p.auto).length:'';
 }
 function seriesColor(index){return 'hsl('+Math.round(index*137.508%360)+' 63% 34%)';}
 const qualityColors=[
@@ -91,7 +119,7 @@ function paintHeaderTabs(cal){
     const groups=name===acid?current:headerRuns(carrier,name,calibration(name));
     const selected=selectedReproGroups(groups,new Set(excludedFromRepro(carrier,name)));
     const stats=reproducibilityStats(selected.map(({run})=>run.summary.mean));
-    const status=Number.isFinite(stats.cv)?'Межсерийный CV '+fmt(stats.cv)+'%':
+    const status=Number.isFinite(stats.cv)?'Межсерийный CV '+compactPercent(stats.cv)+'%':
       stats.count===0?'Нет выбранных серий с данными':'Межсерийный CV недоступен';
     paintHeaderOption(button,name===acid,[seriesCVColor(stats)],status);
   }
@@ -103,7 +131,7 @@ function paintHeaderTabs(cal){
   for(const button of el('series-tabs').children){
     const index=Number(button.dataset.key);
     const entry=seriesColors.get(index);
-    const label=Number.isFinite(entry?.cv)?'Внутрисерийный CV '+fmt(entry.cv)+'%':'Внутрисерийный CV недоступен';
+    const label=Number.isFinite(entry?.cv)?'Внутрисерийный CV '+compactPercent(entry.cv)+'%':'Внутрисерийный CV недоступен';
     paintHeaderOption(button,index===series,[entry?.color??0],label);
   }
   return current;
@@ -113,7 +141,7 @@ function showComparison(groups){
   const excludedSeries=new Set(excludedFromRepro());
   const active=selectedReproGroups(groups,excludedSeries);
   if(excludedSeries.has(comparisonSelection?.index))comparisonSelection=null;
-  updateZControls(active);
+  updateZControls();
   const plot=el('comparison-plot');
   if(plot.nextElementSibling?.classList.contains('legend'))plot.nextElementSibling.remove();
   plot.replaceChildren();
@@ -121,12 +149,12 @@ function showComparison(groups){
   el('comparison-mode').textContent=mode.label;
   el('comparison-cv').replaceChildren(...active.map(({index,run})=>{
     const cv=run.summary.cv;
-    const badge=node('span','Серия '+(index+1)+' · CV '+(Number.isFinite(cv)?fmt(cv)+'%':'—'));
+    const badge=node('span','Серия '+(index+1)+' · CV '+(Number.isFinite(cv)?compactPercent(cv)+'%':'—'));
     badge.className='metric';badge.title='Внутрисерийный коэффициент вариации';
     return badge;
   }));
   const lines=active.map(({index,run})=>{
-    const series={label:'Серия '+(index+1)+' · R² '+fmt(intervalTrendR2(run),6),color:seriesColor(index),
+    const series={label:'Серия '+(index+1)+' · R² '+fmt(intervalTrendR2(run),3),color:seriesColor(index),
       dash:(4+2*(index%6))+' '+(3+2*Math.floor(index/6))};
     const points=Array.from(run.intervals.values(),p=>({...p,y:p.p,series,comparisonIndex:index}));
     return {series,points};
@@ -141,12 +169,8 @@ function showComparison(groups){
     const center=medianComparison?seriesMedian(values):values.reduce((sum,value)=>sum+value,0)/values.length;
     const statistic=medianComparison?'медиана':'среднее арифметическое';
     return Number.isFinite(center)?[{index,value:center,count:values.length,color:series.color,
-      label:'Серия '+(index+1)+': '+statistic+' '+formulaValue(center,'см/с')}]:[];
+      label:'Серия '+(index+1)+': '+statistic+' '+compactP(center,'см/с')}]:[];
   });
-  const details=el('interval-median-details');
-  details.hidden=false;
-  details.textContent=!references.length?'Нет подходящих интервалов в выбранных сериях.':
-    references.map(ref=>ref.label+' (n = '+ref.count+')').join(' · ');
   renderHexPlot(plot,{
     points,references,series:lines.map(line=>line.series),xlabel:permeabilityTimeLabel(selectedGradientMode),
     onSelect:point=>{
@@ -203,7 +227,7 @@ function comparisonTable(index,run){
     tr.dataset.excluded=String(Boolean(interval.excluded));
     tr.title=interval.span??'Точка интервала исключена';
     const time=node('th',fmt(interval.x));time.scope='row';
-    tr.append(time,node('td',fmt(interval.p)));
+    tr.append(time,node('td',compactP(interval.p)));
     const include=node('input');include.type='checkbox';include.checked=enabled&&!interval.excluded;include.disabled=!enabled;
     include.setAttribute('aria-label','Учитывать точку для интервала до замера '+(interval.i+1)+' в серии '+(index+1));
     include.onchange=()=>{
@@ -222,11 +246,7 @@ function comparisonTable(index,run){
     const cell=body.insertRow().insertCell();cell.colSpan=headers.length;cell.textContent='Нет точек на графике.';
   }
   scroller.append(table);
-  const {count,mean,sd,cv}=run.summary;
-  const note=node('p','Интервалы '+count+' · Среднее P '+formulaValue(mean,'см/с')+' · SD '+formulaValue(sd,'см/с')+' · CV '+formulaValue(cv,'%')+'. '+seriesQuality(run).message);
-  note.className='hex-foot';
   section.append(head,scroller);
-  section.append(note);
   return section;
 }
 function showComparisonPoint(groups){
@@ -238,7 +258,7 @@ function showComparisonPoint(groups){
   for(const tr of el('comparison-tables').querySelectorAll('[data-row]')){
     tr.dataset.selected=String(Boolean(interval)&&Number(tr.closest('[data-index]').dataset.index)===index&&Number(tr.dataset.row)===row);
   }
-  el('comparison-point').textContent=interval?
-    'Серия '+(index+1)+' · '+interval.span+' · Pᵢ '+formulaValue(interval.p,'см/с'):
-    'Галочка в заголовке включает всю серию в сравнение. Выбор отдельных интервалов сохраняется.';
+  const detail=el('comparison-point');
+  detail.hidden=!interval;
+  detail.textContent=interval?'Серия '+(index+1)+' · '+interval.span+' · Pᵢ '+compactP(interval.p,'см/с'):'';
 }
