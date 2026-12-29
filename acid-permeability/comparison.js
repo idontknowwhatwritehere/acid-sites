@@ -71,11 +71,11 @@ function updateZControls(){
 }
 function seriesColor(index){return 'hsl('+Math.round(index*137.508%360)+' 63% 34%)';}
 const cvColors={
-  neutral:['#edf2f6','#c9d6e0'],
-  green:['#bee7ce','#8fc5a6'],
-  mint:['#e0f4eb','#b0d7c6'],
-  amber:['#fff1ca','#e1c582'],
-  red:['#fbe1df','#dfa8a3']
+  neutral:['#cfd2d6','#a7acb3'],
+  green:['#a4e3b6','#70bd8c'],
+  mint:['#c9f3e4','#8bd1bb'],
+  amber:['#ffeba9','#e2bf66'],
+  red:['#ffd5cf','#e89f96']
 };
 function cvTone(cv){
   return !Number.isFinite(cv)?'neutral':cv<=10?'green':cv<15?'mint':cv<=20?'amber':'red';
