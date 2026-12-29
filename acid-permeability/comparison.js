@@ -72,12 +72,13 @@ function updateZControls(){
 function seriesColor(index){return 'hsl('+Math.round(index*137.508%360)+' 63% 34%)';}
 const cvColors={
   neutral:['#edf2f6','#c9d6e0'],
-  green:['#e4f4bd','#98be58'],
+  green:['#55d88a','#20985a'],
+  mint:['#d4f5e7','#72c7a6'],
   amber:['#fff3c4','#d6aa42'],
   red:['#ffe3df','#d77d70']
 };
 function cvTone(cv){
-  return !Number.isFinite(cv)?'neutral':cv<15?'green':cv<=20?'amber':'red';
+  return !Number.isFinite(cv)?'neutral':cv<=10?'green':cv<15?'mint':cv<=20?'amber':'red';
 }
 function paintHeaderOption(button,active,cv,status){
   const [background,border]=cvColors[cvTone(cv)];

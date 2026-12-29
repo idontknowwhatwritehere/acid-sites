@@ -148,7 +148,9 @@
 #excel-status:empty{display:none}
 #excel-status{font-size:.85rem;color:#8e3542}
 .header-option:hover{background:#eee4fa;border-color:#9473b2;color:#3d2458}
-:is(.hex-stats,.comparison-summary) [data-convergence="green"]{background:#e4f4bd;color:#14573f}
+:is(.hex-stats,.comparison-summary) [data-convergence="green"]{background:#55d88a;color:#093e26}
+:is(.hex-stats,.comparison-summary) [data-convergence="mint"]{background:#d4f5e7;color:#14573f}
+#comparison :is(.hex-stats,.comparison-summary) [data-convergence="green"] dt{color:#093e26}
 :is(.hex-stats,.comparison-summary) [data-convergence="amber"]{background:#fff3c4;color:#704c13}
 :is(.hex-stats,.comparison-summary) [data-convergence="red"]{background:#ffe3df;color:#852f28}
 #fx-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 15px}
@@ -307,4 +309,4 @@
 <p>Первый столбец — минуты, второй — мкСм/см. Вставка заменяет строки выбранной серии. Можно включить строку заголовков.</p><p id="paste-error" role="alert"></p>
 <div class="dialog-actions"><button type="button" class="action secondary" id="paste-cancel">Отмена</button><button type="submit" class="action">Заменить таблицу</button></div></form></dialog>
 <div class="formula-tooltip" id="formula-tooltip" role="tooltip" hidden></div>
-<script src="data.js?v=sets12"></script><script src="model.js"></script><script src="formulas.js?v=sheet21fx"></script><script src="plots.js?v=compact3"></script><script src="comparison.js?v=cvHierarchy1"></script><script src="reproducibility.js?v=cvHierarchy1"></script><script src="excel-workbook.js"></script><script src="excel-export.js?v=sets12"></script><script src="../acid-sync.js?v=sharedChoice1"></script><script src="app.js?v=cvHierarchy1"></script></body></html>
+<script src="data.js?v=sets12"></script><script src="model.js"></script><script src="formulas.js?v=sheet21fx"></script><script src="plots.js?v=compact3"></script><script src="comparison.js?v=cvGreens2"></script><script src="reproducibility.js?v=cvHierarchy1"></script><script src="excel-workbook.js"></script><script src="excel-export.js?v=sets12"></script><script src="../acid-sync.js?v=sharedChoice1"></script><script src="app.js?v=cvHierarchy1"></script></body></html>
