@@ -56,7 +56,12 @@ function startAcidSync(section,read,apply,legacy){
      ready();return;
    }
    if(hash!==sha&&(!doc||value.version>=doc.version)){
-     apply(structuredClone(value));reset.hidden=true;
+     const keepSelection=section==='permeability'&&!token&&!reset.hidden&&doc&&sha!==null&&
+       JSON.stringify(value.permeability)===JSON.stringify(doc.permeability);
+     const incoming=structuredClone(value);
+     if(keepSelection)incoming.permeability=structuredClone(read());
+     apply(incoming);
+     if(!keepSelection)reset.hidden=true;
      doc=value;sha=hash;base=JSON.stringify(read());
      try{localStorage.setItem('acid-public-cache-v1',JSON.stringify(value))}catch{}
    }
@@ -159,6 +164,21 @@ function startAcidSync(section,read,apply,legacy){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull();else if(dirty&&!conflict)push()});
  setInterval(()=>{if(!document.hidden)pull()},150000);
  window.addEventListener('focus',()=>{if(!dirty&&(token||(section==='permeability'&&reset.hidden)))pull()});
+ if(section==='permeability'){
+   // The other tab writes the public cache only after a successful load or save.
+   window.addEventListener('storage',event=>{
+     if(event.key!=='acid-public-cache-v1'||!event.newValue)return;
+     let version;
+     try{version=JSON.parse(event.newValue).version}catch{return}
+     if(!Number.isInteger(version))return;
+     const check=async(attempt=0)=>{
+       if(dirty||conflict||doc?.version>=version)return;
+       await pull();
+       if(attempt<3&&!(doc?.version>=version))setTimeout(()=>check(attempt+1),1500*(attempt+1));
+     };
+     check();
+   });
+ }
  lock();pull();
  return pull;
 }
