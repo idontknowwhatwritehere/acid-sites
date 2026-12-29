@@ -96,6 +96,7 @@ function headerRuns(name,acidName,cal,details=true){
     index,run:comparisonRun(cal,name,index,acidName,details)
   }));
 }
+const cvPriority={neutral:0,green:1,mint:2,amber:3,pair:4,red:5};
 function paintHeaderTabs(cal){
   const current=headerRuns(carrier,acid,cal);
   const calibrations=new Map(acids.map(a=>[a,a===acid?cal:calibration(a)]));
@@ -108,9 +109,13 @@ function paintHeaderTabs(cal){
       const selected=selectedReproGroups(groups,new Set(excludedFromRepro(name,a)));
       const {cv,count}=reproducibilityStats(selected.map(({run})=>run.summary.mean));
       if(name===carrier)byAcid.set(a,{cv,count});
-      if(Number.isFinite(cv)&&(!worst||cv>worst.cv))worst={acid:a,cv,count};
+      if(!Number.isFinite(cv))continue;
+      const priority=cvPriority[cvTone(cv,count)];
+      if(!worst||priority>worst.priority||(priority===worst.priority&&cv>worst.cv)){
+        worst={acid:a,cv,count,priority};
+      }
     }
-    const label=worst?'Максимальный межсерийный CV '+compactPercent(worst.cv)+'% · '+worst.acid:
+    const label=worst?worst.acid+' · Межсерийный CV '+compactPercent(worst.cv)+'%':
       'Нет кислот с рассчитанным межсерийным CV';
     paintHeaderOption(button,name===carrier,worst?.cv,label,worst?.count);
   }
